@@ -13,6 +13,7 @@ export const useLocationStore = create<LocationStore>((set) => ({
     }: { 
             latitude : number, longitude : number, address : string 
         }) => {
+            useDriverStore.setState({ drivers: [], selectedDriver: null });
             set(() => ({
                 userLatitude: latitude,
                 userLongitude: longitude,
@@ -24,6 +25,7 @@ export const useLocationStore = create<LocationStore>((set) => ({
         }: { 
                 latitude : number, longitude : number, address : string 
             }) => {
+                useDriverStore.setState({ drivers: [], selectedDriver: null });
                 set(() => ({
                     destinationLatitude: latitude,
                     destinationLongitude: longitude,
@@ -31,6 +33,7 @@ export const useLocationStore = create<LocationStore>((set) => ({
                 }));
         }, 
         clearDestinationLocation: () => {
+            useDriverStore.setState({ drivers: [], selectedDriver: null });
             set(() => ({
                 destinationLatitude: null,
                 destinationLongitude: null,

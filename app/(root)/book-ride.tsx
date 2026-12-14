@@ -1,3 +1,5 @@
+import { Redirect } from "expo-router";
+import { hasFare } from "@/lib/map";
 import { useUser } from "@clerk/expo";
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { Image, Text, View } from "react-native";
@@ -13,9 +15,8 @@ const BookRide = () => {
   const { userAddress, destinationAddress } = useLocationStore();
   const { drivers, selectedDriver } = useDriverStore();
 
-  const driverDetails = drivers?.filter(
-    (driver) => +driver.id === selectedDriver,
-  )[0];
+  const driverDetails = drivers.find((driver) => driver.id === selectedDriver);
+  if (!driverDetails || !hasFare(driverDetails)) return <Redirect href="/(root)/find-ride" />;
 
   return (
     <StripeProvider
@@ -23,7 +24,7 @@ const BookRide = () => {
       merchantIdentifier="merchant.com.urride"
       urlScheme="urride"
     >
-      <RideLayout title="Book Ride">
+      <RideLayout quotes={drivers} title="Book Ride">
         <>
           <Text className="text-xl font-JakartaSemiBold mb-3 dark:text-white">
             Ride Information

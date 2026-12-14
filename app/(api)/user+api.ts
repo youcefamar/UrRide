@@ -1,11 +1,15 @@
+import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
 export async function POST(request: Request) {
+  const clerkId = await requireSession(request);
+  if (typeof clerkId !== "string") return clerkId;
   try {
     const sql = getSql();
-    const { name, email, clerkId } = await request.json();
+    const { name, email, clerkId: claimedId } = await request.json();
+    if (claimedId != null && claimedId !== clerkId) return Response.json({ error: "Forbidden" }, { status: 403 });
 
-    if (!name || !email || !clerkId) {
+    if (!name || !email) {
       return Response.json(
         { error: "Missing required fields" },
         { status: 400 },

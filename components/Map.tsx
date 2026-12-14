@@ -1,6 +1,6 @@
 import { icons } from "@/constants";
 import { useFetch } from "@/lib/fetch";
-import { calculateDriverTimes, calculateRegion, generateMarkersFromData } from "@/lib/map";
+import { calculateRegion, generateMarkersFromData } from "@/lib/map";
 import { useDriverStore, useLocationStore } from "@/store";
 import { Driver, MarkerData } from "@/types/type";
 import { useEffect, useState } from "react";
@@ -10,16 +10,16 @@ import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import MapViewDirections from "react-native-maps-directions";
 
 
-const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
+const Map = ({ mapRef, quotes }: { quotes?: MarkerData[]; mapRef?: React.Ref<MapView> }) => {
     const night = useNightMode();
-    const { data: drivers, loading, error } = useFetch<Driver[]>("/(api)/driver")
+    const { data: drivers, loading, error } = useFetch<Driver[]>(quotes ? null : "/(api)/driver")
      const { 
         userLongitude, 
         userLatitude, 
         destinationLongitude, 
         destinationLatitude, 
         } = useLocationStore();
-        const { selectedDriver, setDrivers } = useDriverStore();
+        const { selectedDriver } = useDriverStore();
         const [ markers, setMarkers ] = useState<MarkerData[]>([])
 
     const region = calculateRegion({
@@ -32,7 +32,7 @@ const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
     useEffect(() => {
         
         if(Array.isArray(drivers)) {
-            if( !userLatitude || !userLongitude ) return;
+            if (userLatitude == null || userLongitude == null) return;
 
             const newMarkers = generateMarkersFromData({
                 data: drivers,
@@ -43,21 +43,6 @@ const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
             setMarkers(newMarkers)
         }
     }, [drivers, userLatitude, userLongitude]) 
-
-    useEffect (() => {
-        if (markers.length > 0 && destinationLatitude  && destinationLongitude ) 
-            {
-            calculateDriverTimes({
-                markers, 
-                userLatitude,
-                userLongitude,
-                destinationLatitude,
-                destinationLongitude
-            }).then((driver) => {
-                setDrivers(driver as MarkerData[]);
-            });
-        }
-    }, [markers, destinationLatitude, destinationLongitude]);
 
     if (loading || userLatitude == null || userLongitude == null){
         return (
@@ -87,7 +72,7 @@ const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
         showsUserLocation={true}
         userInterfaceStyle={night ? "dark" : "light"}
     >
-        {markers.map((marker) => (
+        {(quotes ?? markers).map((marker) => (
             <Marker 
                 key={marker.id}
                 coordinate={{
@@ -101,7 +86,7 @@ const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
             />
         ))}
 
-        {destinationLatitude && destinationLongitude && (
+        {destinationLatitude != null && destinationLongitude != null && (
             <>
             <Marker 
                 key="destination"

@@ -1,5 +1,5 @@
 import { useNightMode } from "@/lib/theme";
-import { useAuth } from "@clerk/expo";
+
 import { useStripe } from "@stripe/stripe-react-native";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -8,7 +8,7 @@ import { ReactNativeModal } from "react-native-modal";
 
 import CustomButton from "@/components/CustomButton";
 import { images } from "@/constants";
-import { fetchAPI } from "@/lib/fetch";
+import { useApi } from "@/lib/fetch";
 import { useDriverStore, useLocationStore } from "@/store";
 import { PaymentProps } from "@/types/type";
 
@@ -32,7 +32,7 @@ const Payment = ({
   } = useLocationStore();
   const { clearSelectedDriver } = useDriverStore();
 
-  const { userId } = useAuth();
+  const fetchAPI = useApi();
   const [success, setSuccess] = useState<boolean>(false);
 
   const openPaymentSheet = async () => {
@@ -109,7 +109,6 @@ const Payment = ({
                     fare_price: parseInt(amount) * 100,
                     payment_status: "paid",
                     driver_id: driverId,
-                    user_id: userId,
                   }),
                 });
 

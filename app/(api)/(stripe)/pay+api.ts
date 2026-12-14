@@ -1,8 +1,11 @@
+import { requireSession } from "@/lib/session.server";
 import { Stripe } from "stripe";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export async function POST(request: Request) {
+  const clerkId = await requireSession(request);
+  if (typeof clerkId !== "string") return clerkId;
   try {
     const body = await request.json();
     const { payment_method_id, payment_intent_id, customer_id, client_secret } =

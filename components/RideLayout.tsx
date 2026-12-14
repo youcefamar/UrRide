@@ -1,3 +1,4 @@
+import type { MarkerData } from "@/types/type";
 import { useNightMode } from "@/lib/theme";
 import { icons } from "@/constants";
 import { router } from "expo-router";
@@ -11,9 +12,11 @@ const RideLayout = ({
   title,
   children,
   snapPoints,
+  quotes,
 }: {
   title: string;
   children: React.ReactNode;
+  quotes?: MarkerData[];
   snapPoints?: string[];
 }) => {
   const night = useNightMode();
@@ -38,7 +41,7 @@ const RideLayout = ({
               {title || "Go Back"}
             </Text>
           </View>
-          <Map />
+          <Map quotes={quotes} />
         </View>
         <BottomSheet 
           backgroundStyle={{ backgroundColor: night ? "#1C2834" : "white" }}

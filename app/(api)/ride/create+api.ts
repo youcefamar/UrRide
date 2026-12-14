@@ -1,6 +1,9 @@
+import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
 export async function POST(request: Request) {
+  const clerkId = await requireSession(request);
+  if (typeof clerkId !== "string") return clerkId;
     try {
         const body = await request.json();
         const {
@@ -14,8 +17,8 @@ export async function POST(request: Request) {
             fare_price,
             payment_status,
             driver_id,
-            user_id,
         } = body;
+        if (body.user_id != null && body.user_id !== clerkId) return Response.json({ error: "Forbidden" }, { status: 403 });
 
         if (
             !origin_address ||
@@ -28,7 +31,7 @@ export async function POST(request: Request) {
             fare_price === undefined || fare_price === null ||
             !payment_status ||
             !driver_id ||
-            !user_id
+            !Number.isFinite(Number(fare_price)) || Number(fare_price) <= 0
         ) {
             return Response.json(
                 {error: "Missing required fields"},
@@ -62,7 +65,7 @@ export async function POST(request: Request) {
           ${fare_price},
           ${payment_status},
           ${driver_id},
-          ${user_id}
+          ${clerkId}
         )
         RETURNING *;
         `;

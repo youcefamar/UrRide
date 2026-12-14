@@ -1,9 +1,13 @@
+import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
 export async function GET(request: Request, params: { id: string }) {
+  const clerkId = await requireSession(request);
+  if (typeof clerkId !== "string") return clerkId;
     if (!params?.id)
         return Response.json({error: "Missing required fields"}, {status: 400});
 
+    if (params.id !== clerkId) return Response.json({error: "Forbidden"}, {status: 403});
     try {
         const sql = getSql();
         const response = await sql`
@@ -33,7 +37,7 @@ export async function GET(request: Request, params: { id: string }) {
         INNER JOIN
             drivers ON rides.driver_id = drivers.id
         WHERE 
-            rides.user_id = ${params.id}
+            rides.user_id = ${clerkId}
         ORDER BY 
             rides.created_at DESC;
         `;

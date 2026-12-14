@@ -1,45 +1,60 @@
-import {useState, useEffect, useCallback} from "react";
+import { useClerk } from "@clerk/expo";
+import { useState, useEffect, useCallback } from "react";
 
-export const fetchAPI = async (url: string, options?: RequestInit) => {
+export function useApi() {
+  const clerk = useClerk();
+  return useCallback(
+    async (url: string, options?: RequestInit) => {
+      if (!url.startsWith("/(api)/"))
+        throw new Error("Expected a local API route");
+      const token = await clerk.session?.getToken();
+      if (!token) throw new Error("Sign in required");
+      const headers = new Headers(options?.headers);
+      headers.set("Authorization", "Bearer " + token);
+      const response = await fetch(url, { ...options, headers });
+      if (response.status === 401) throw new Error("Please sign in again.");
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      return response.json();
+    },
+    [clerk],
+  );
+}
+
+export const useFetch = <T>(
+  url: string | null | undefined,
+  options?: RequestInit,
+) => {
+  const fetchAPI = useApi();
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    if (!url) return;
+
+    setLoading(true);
+    setError(null);
+
     try {
-        const response = await fetch(url, options);
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return await response.json();
-    } catch (error) {
-        console.error("Fetch error:", error);
-        throw error;
+      const result = await fetchAPI(url, options);
+      if (result?.error) {
+        throw new Error(
+          typeof result.error === "string"
+            ? result.error
+            : JSON.stringify(result.error),
+        );
+      }
+      setData(result?.data !== undefined ? result.data : result);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
-};
+  }, [url, fetchAPI]);
 
-export const useFetch = <T>(url: string | null | undefined, options?: RequestInit) => {
-    const [data, setData] = useState<T | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-    const fetchData = useCallback(async () => {
-        if (!url) return;
-
-        setLoading(true);
-        setError(null);
-
-        try {
-            const result = await fetchAPI(url, options);
-            if (result?.error) {
-                throw new Error(typeof result.error === "string" ? result.error : JSON.stringify(result.error));
-            }
-            setData(result?.data !== undefined ? result.data : result);
-        } catch (err) {
-            setError((err as Error).message);
-        } finally {
-            setLoading(false);
-        }
-    }, [url]);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
-
-    return {data, loading, error, refetch: fetchData};
+  return { data, loading, error, refetch: fetchData };
 };

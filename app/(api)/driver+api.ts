@@ -1,6 +1,9 @@
+import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const clerkId = await requireSession(request);
+  if (typeof clerkId !== "string") return clerkId;
     try{
         const sql = getSql();
 
