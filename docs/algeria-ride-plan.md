@@ -1,0 +1,111 @@
+# UrRide • Algeria ride plan
+
+**Planning draft · 14 December 2026**
+
+The first milestone is a rider booking a trip in Algeria, seeing one fare in Algerian dinars, completing a simulated ride and paying the driver in cash. Ship one phase at a time. Review its acceptance checks before starting the next.
+
+## Decisions and assumptions
+
+| Confirmed direction | Proposed starting point for review |
+| --- | --- |
+| Cash only. Remove Stripe, card checkout and dollar displays. | Pay the driver at drop-off. The driver confirms cash received. |
+| Price the ride in DZD. | Quote a fixed whole-dinar fare before booking. Exclude travel to pickup. |
+| English is the default. French and Arabic are available. | Save the selection on the device in Profile, with a language picker before sign-in. |
+| Target Algeria. | Begin with simulated drivers and test routes in one city. Confirm the pilot city before field testing. |
+
+## What the current app does
+
+- [Route calculation](../lib/map.ts) adds driver approach time to passenger travel time, then multiplies total minutes by 0.5. Different drivers can produce different prices for the same ride.
+- [Booking](../app/%28root%29/book-ride.tsx) and [Payment](../components/Payment.tsx) rely on Stripe. The client submits a price multiplied by 100 and marks the ride paid. [Ride history](../components/RideCard.tsx) divides by 100.
+- [Ride creation](../app/%28api%29/ride/create+api.ts) checks the Clerk session but accepts fare and payment status from the phone. The [local database](../db/init.sql) has no explicit currency or ride lifecycle field.
+- Driver positions are simulated. [Place search](../components/GoogleTextInput.tsx) requests English results. Screen text is embedded in components.
+
+## Proposed fare for development
+
+These are editable test values, not a researched Algerian tariff. Confirm rates against sample trips before any public use.
+
+| Parameter | Trial value |
+| --- | ---: |
+| Base | 100 DZD |
+| Passenger route distance | 30 DZD/km |
+| Estimated passenger travel time | 5 DZD/min |
+| Minimum | 200 DZD |
+| Cash rounding | Nearest 10 DZD, ties upward |
+
+~~~text
+raw = 100 + 30 × (route_metres / 1000) + 5 × (route_seconds / 60)
+fare_dzd = max(200, 10 × round(raw / 10))
+~~~
+
+Calculate once using the full route distance and duration. Round only the final amount. The driver's approach changes the pickup ETA only. No surge, waiting fee or cancellation fee in the pilot.
+
+| Passenger trip | Raw | Rider sees |
+| --- | ---: | ---: |
+| 1 km, 5 min | 155 | 200 DZD |
+| 5 km, 15 min | 325 | 330 DZD |
+| 12 km, 25 min | 585 | 590 DZD |
+
+If routing fails, show a retry action and disable booking. Never use the minimum as a fallback for missing data.
+
+## Implementation phases
+
+### 1. Replace Stripe with cash booking and DZD
+
+**Goal** — A rider can book with no card, Stripe credentials or payment sheet. Deliver the following tasks together so the first working build has consistent money units.
+
+- [ ] Add a server-side pricing function with versioned rates. Fetch route metres and seconds from the directions service. Keep pickup ETA separate. Return a short-lived quote tied to the signed-in rider and route.
+- [ ] Add a migration for existing Docker volumes and update fresh installs. Store new amounts as integer `fare_dzd`, with `payment_method = cash`, `payment_status = due` and `ride_status = requested`. Retain the original quote and route data.
+- [ ] Preserve legacy rows. Do not relabel previous cents as dinars. Show “Previous fare unavailable” for unconverted history and exclude it from DZD totals. Test migration twice on a copy before using real data.
+- [ ] Replace checkout with **Confirm ride** and “Pay the driver 330 DZD in cash at drop-off” using the quoted amount. Submit the quote ID, selected driver and a unique booking request ID. Validate ownership, expiry and driver availability on the server. Prevent duplicate bookings on retry. Ignore client claims about price or payment status.
+- [ ] Use one DZD formatter in driver cards, booking, history and later receipts. Remove dollar icons, symbols, USD labels and cents conversions. Check the bundled images and onboarding copy too.
+- [ ] Remove StripeProvider, PaymentSheet, both Stripe routes, both Stripe packages, unused imports, environment examples and obsolete setup instructions/screenshots. Update the lockfile. Leave actual account and hosted credential deletion outside this code change.
+- [ ] Put new interface strings in an English dictionary ready for Phase 2.
+
+**Pass when** the same example trip shows 330 DZD for every driver, on confirmation and after reloading history. Two taps create one ride, still due. An expired quote requires a new confirmation. Missing routes cannot be booked. Both native builds work without Stripe configuration.
+
+### 2. Localize the rider experience
+
+- [ ] Add English, Français and العربية. Default to English on first launch and fall back to English for missing translations. Keep language and night mode independent.
+- [ ] Translate onboarding, sign-in, Profile, search, rides, booking, alerts, errors and empty states. Include every later feature in all three languages when it ships.
+- [ ] Support Arabic right-to-left layout, directional icons and readable mixed-script addresses, phone numbers and fares. Keep geographic map orientation unchanged. Test whether a reload is required when switching direction.
+- [ ] Request place results in the selected language and restrict destinations to Algeria. Validate supported pickup and drop-off areas on the server. Support +213 phone display and local date, time and DZD formatting.
+
+**Pass when** the same ride can be booked in all three languages with identical pricing. Restarting preserves language and appearance. Arabic layouts and longer French labels fit small screens.
+
+### 3. Track ride status and cancellation
+
+- [ ] Implement server-controlled transitions from requested → accepted → arriving → arrived → in progress → completed. Allow cancellation before pickup and show the reason. Handle no driver available and request timeouts.
+- [ ] Keep ride status separate from cash collection. Cancelled rides have no cash due. Completion alone does not mark cash collected.
+- [ ] Add a development-only driver simulator to advance a ride. Resume the active trip on restart or reconnect. Prevent a second active booking.
+
+**Pass when** a simulated ride can finish or cancel, survives an app restart and rejects invalid transitions or changes by another rider.
+
+### 4. Show the approaching driver and trip progress
+
+- [ ] Animate the simulated driver along the road route. Show the vehicle, plate, pickup countdown, arrival and trip progress. Clearly identify simulated data.
+- [ ] Handle stale positions, offline periods and location permission denial. Keep a manual pickup option. Stop location updates after completion or cancellation.
+
+**Pass when** the rider can follow one driver from acceptance to drop-off, reconnect without duplicate markers and see an honest unavailable state when tracking stops.
+
+### 5. Finish cash collection, receipts and ratings
+
+- [ ] At drop-off show the locked DZD total. Record collection once, with the confirming driver and timestamp. Use the simulated driver for development only. Keep uncollected trips visibly due.
+- [ ] Refresh Home and ride history automatically. Add a receipt with route, date, driver, fare and cash status. Allow one rider rating per completed trip.
+
+**Pass when** a completed ride stays due until cash is confirmed, repeated confirmation is harmless and a cancelled ride never shows a paid receipt.
+
+### 6. Prepare a real driver pilot
+
+- [ ] Replace simulated actions with authenticated driver accounts, availability, assignment, location updates and driver-only cash confirmation. Prevent two drivers from accepting the same request.
+- [ ] Add trip-specific messaging and arrival notifications. Limit access to the matched rider and driver. Remove simulator controls from release builds.
+- [ ] Validate pricing with local drivers on short, medium and long routes in the chosen city. Test on physical iOS and Android devices in both themes, all three languages and poor connectivity.
+
+**Pass when** two separate devices can complete a cash ride with matching fares and history, without simulated data or card services.
+
+## Review before implementation
+
+1. Choose the pilot city and provide a few familiar routes with expected cash fares, or keep the sample rates for development.
+2. Confirm whether a quote stays fixed after booking. The proposal keeps it fixed even if traffic changes and requires a new quote for a destination change.
+3. Confirm the driver will record cash collection. The proposal gives riders no control over the paid flag.
+
+For each phase, run TypeScript, `npm run test:rides`, the new phase-specific tests and both native bundle checks. Report what passed, what still needs a device test and any decision needed before advancing.
