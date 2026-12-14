@@ -14,6 +14,7 @@ module.exports = {
               JakartaSemiBold: ["Jakarta-SemiBold", "sans-serif"],
           },
           colors: {
+              night: { page: "#101820", surface: "#1C2834", field: "#283847", line: "#374B59", muted: "#B2C1CC" },
               primary: {
                   100: "#F5F8FF",
                   200: "#EBF4FF",

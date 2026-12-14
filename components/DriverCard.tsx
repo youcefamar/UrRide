@@ -10,7 +10,7 @@ const DriverCard = ({item, selected, setSelected}: DriverCardProps) => {
         <TouchableOpacity
             onPress={setSelected}
             className={`${
-                selected === item.id ? "bg-general-600" : "bg-white"
+                selected === item.id ? "bg-general-600 dark:bg-night-field" : "bg-white dark:bg-night-surface"
             } flex flex-row items-center justify-between py-5 px-3 rounded-xl`}
         >
             <Image
@@ -20,35 +20,35 @@ const DriverCard = ({item, selected, setSelected}: DriverCardProps) => {
 
             <View className="flex-1 flex flex-col items-start justify-center mx-3">
                 <View className="flex flex-row items-center justify-start mb-1">
-                    <Text className="text-lg font-JakartaRegular">{item.title}</Text>
+                    <Text className="text-lg font-JakartaRegular dark:text-white">{item.title}</Text>
 
                     <View className="flex flex-row items-center space-x-1 ml-2">
                         <Image source={icons.star} className="w-3.5 h-3.5"/>
-                        <Text className="text-sm font-JakartaRegular">{item.rating}</Text>
+                        <Text className="text-sm font-JakartaRegular dark:text-white">{item.rating}</Text>
                     </View>
                 </View>
 
                 <View className="flex flex-row items-center justify-start">
                     <View className="flex flex-row items-center">
                         <Image source={icons.dollar} className="w-4 h-4"/>
-                        <Text className="text-sm font-JakartaRegular ml-1">
+                        <Text className="text-sm font-JakartaRegular ml-1 dark:text-white">
                             ${item.price}
                         </Text>
                     </View>
 
-                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1">
+                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1 dark:text-night-muted">
                         |
                     </Text>
 
-                    <Text className="text-sm font-JakartaRegular text-general-800">
+                    <Text className="text-sm font-JakartaRegular text-general-800 dark:text-night-muted">
                         {formatTime(parseInt(`${item.time}`) || 5)}
                     </Text>
 
-                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1">
+                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1 dark:text-night-muted">
                         |
                     </Text>
 
-                    <Text className="text-sm font-JakartaRegular text-general-800">
+                    <Text className="text-sm font-JakartaRegular text-general-800 dark:text-night-muted">
                         {item.car_seats} seats
                     </Text>
                 </View>

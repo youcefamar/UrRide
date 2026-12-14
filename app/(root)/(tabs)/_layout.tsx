@@ -1,4 +1,5 @@
 import { icons } from "@/constants";
+import { useNightMode } from "@/lib/theme";
 import { Tabs } from "expo-router";
 import { Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +13,7 @@ const tabs = [
 
 export default function Layout() {
   const insets = useSafeAreaInsets();
+  const night = useNightMode();
 
   return (
     <Tabs
@@ -22,6 +24,7 @@ export default function Layout() {
         tabBarIconStyle: styles.iconSlot,
         tabBarStyle: {
           ...styles.bar,
+          backgroundColor: night ? "#243543" : "#333333",
           bottom: Math.max(insets.bottom, 16),
         },
       }}
@@ -52,7 +55,6 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     borderTopWidth: 0,
-    backgroundColor: "#333333",
     // The safe area sits outside the floating bar.
     paddingBottom: 0,
     overflow: "hidden",

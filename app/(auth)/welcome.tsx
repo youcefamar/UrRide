@@ -11,14 +11,14 @@ const Onboarding = ()  => {
     const [activeIndex, setActiveIndex] = useState(0);
     const isLastSlide = activeIndex === onboarding.length - 1;
     return(
-        <SafeAreaView className="flex h-full items-center justify-between bg-white">
+        <SafeAreaView className="flex h-full items-center justify-between bg-white dark:bg-night-page">
             <TouchableOpacity
             onPress={() => {
                 router.replace("/(auth)/sign-up");
             }}
             className="w-full flex justify-end items-end p-5"
             >
-                <Text className="text-black text-md font-JakartaBold">Skip</Text>
+                <Text className="text-black text-md font-JakartaBold dark:text-white">Skip</Text>
             </TouchableOpacity>
             <ScrollView
                 ref={swiperRef}
@@ -37,9 +37,9 @@ const Onboarding = ()  => {
                         resizeMode="contain"
                         />
                     <View className="flex flex-row items-center justify-center w-full mt-10">
-                        <Text className="text-black text-3xl font-bold mx-10 text-center">{item.title}</Text>
+                        <Text className="text-black text-3xl font-bold mx-10 text-center dark:text-white">{item.title}</Text>
                     </View>
-                    <Text className="text-lg font-JakartaSemiBold text-center text-[#858585] mx-10 mt-3">{item.description}</Text>
+                    <Text className="text-lg font-JakartaSemiBold text-center text-[#858585] mx-10 mt-3 dark:text-night-muted">{item.description}</Text>
                     </View>
                 ))}
             </ScrollView>

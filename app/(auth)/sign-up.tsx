@@ -86,8 +86,8 @@ const SignUp = () => {
   };
 
   return (
-    <ScrollView className="flex-1 bg-white">
-      <View className="flex-1 bg-white">
+    <ScrollView className="flex-1 bg-white dark:bg-night-page">
+      <View className="flex-1 bg-white dark:bg-night-page">
         <View className="relative w-full h-[250px]">
           <Image source={images.signUpCar} className="z-0 w-full h-[250px]" />
           <Text className="text-2xl text-black font-JakartaSemiBold absolute bottom-5 left-5">
@@ -130,10 +130,10 @@ const SignUp = () => {
           <Link
             disabled={action.busy}
             href="/sign-in"
-            className="text-lg text-center text-general-200 mt-6"
+            className="text-lg text-center text-general-200 dark:text-night-muted mt-6"
           >
             <Text>Already have an account? </Text>
-            <Text className="text-primary-500">LogIn</Text>
+            <Text className="text-primary-500 dark:text-blue-300">LogIn</Text>
           </Link>
         </View>
 
@@ -144,11 +144,11 @@ const SignUp = () => {
               setVerification({ state: "default", error: "", code: "" });
           }}
         >
-          <View className="bg-white px-7 py-9 rounded-2xl min-h-[300px]">
-            <Text className="text-2xl font-JakartaExtraBold mb-2">
+          <View className="bg-white dark:bg-night-page px-7 py-9 rounded-2xl min-h-[300px]">
+            <Text className="text-2xl font-JakartaExtraBold mb-2 dark:text-white">
               verification
             </Text>
-            <Text className="font-Jakarta mb-5">
+            <Text className="font-Jakarta mb-5 dark:text-white">
               We've sent a verification code to {form.email}
             </Text>
 
@@ -176,7 +176,7 @@ const SignUp = () => {
               className="mt-5 bg-success-500"
             />
             <Text
-              className="mt-5 text-center"
+              className="mt-5 text-center dark:text-white"
               onPress={() => {
                 if (!action.busy)
                   setVerification({ state: "default", error: "", code: "" });

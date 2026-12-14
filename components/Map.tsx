@@ -4,12 +4,14 @@ import { calculateDriverTimes, calculateRegion, generateMarkersFromData } from "
 import { useDriverStore, useLocationStore } from "@/store";
 import { Driver, MarkerData } from "@/types/type";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { useNightMode } from "@/lib/theme";
 import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import MapViewDirections from "react-native-maps-directions";
 
 
-const Map = () => {
+const Map = ({ mapRef }: { mapRef?: React.Ref<MapView> }) => {
+    const night = useNightMode();
     const { data: drivers, loading, error } = useFetch<Driver[]>("/(api)/driver")
      const { 
         userLongitude, 
@@ -57,10 +59,10 @@ const Map = () => {
         }
     }, [markers, destinationLatitude, destinationLongitude]);
 
-    if (loading || !userLatitude || !userLongitude){
+    if (loading || userLatitude == null || userLongitude == null){
         return (
             <View className="flex justify-between items-center w-full" >
-                <ActivityIndicator size="small" color="#000" />
+                <ActivityIndicator size="small" color="#0BA762" />
             </View>
             )
         }
@@ -68,7 +70,7 @@ const Map = () => {
         if(error) {
             return (
             <View className="flex justify-between items-center w-full" >
-                <Text>Error: {error}</Text>
+                <Text className="dark:text-white">Error: {error}</Text>
             </View>
             )
         }
@@ -76,12 +78,14 @@ const Map = () => {
     return (
     <MapView
         provider={PROVIDER_DEFAULT}
-        style={{ width: "100%", height: "100%", borderRadius: 16 }}
-        tintColor="black"
-        mapType="mutedStandard"
+        ref={mapRef}
+        style={{ width: "100%", height: "100%" }}
+        tintColor={night ? "#55DEAA" : "#07835C"}
+        mapType={Platform.OS === "ios" && !night ? "mutedStandard" : "standard"}
+        showsMyLocationButton={!mapRef}
         initialRegion={region}
         showsUserLocation={true}
-        userInterfaceStyle="light"
+        userInterfaceStyle={night ? "dark" : "light"}
     >
         {markers.map((marker) => (
             <Marker 

@@ -1,3 +1,4 @@
+import { useNightMode } from "@/lib/theme";
 import { useAuth } from "@clerk/expo";
 import { useStripe } from "@stripe/stripe-react-native";
 import { router } from "expo-router";
@@ -18,6 +19,7 @@ const Payment = ({
   driverId,
   rideTime,
 }: PaymentProps) => {
+  const night = useNightMode();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const {
     userAddress,
@@ -47,6 +49,7 @@ const Payment = ({
 
   const initializePaymentSheet = async () => {
     const { error } = await initPaymentSheet({
+      style: night ? "alwaysDark" : "alwaysLight",
       merchantDisplayName: "UrRide, Inc.",
       intentConfiguration: {
         mode: {
@@ -151,14 +154,14 @@ const Payment = ({
         isVisible={success}
         onBackdropPress={() => setSuccess(false)}
       >
-        <View className="flex flex-col items-center justify-center bg-white p-7 rounded-2xl">
+        <View className="flex flex-col items-center justify-center bg-white dark:bg-night-surface p-7 rounded-2xl">
           <Image source={images.check} className="w-28 h-28 mt-5" />
 
-          <Text className="text-2xl text-center font-JakartaBold mt-5">
+          <Text className="text-2xl text-center font-JakartaBold mt-5 dark:text-white">
             Booking placed successfully
           </Text>
 
-          <Text className="text-md text-general-200 font-JakartaRegular text-center mt-3">
+          <Text className="text-md text-general-200 dark:text-night-muted font-JakartaRegular text-center mt-3">
             Thank you for your booking. Your reservation has been successfully
             placed. Please proceed with your trip.
           </Text>

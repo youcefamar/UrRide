@@ -1,3 +1,4 @@
+import { useNightMode } from "@/lib/theme";
 import { View, Image } from "react-native";
 import { GooglePlacesAutocomplete } from "react-native-google-places-autocomplete";
 
@@ -13,6 +14,12 @@ const GoogleTextInput = ({
   textInputBackgroundColor,
   handlePress,
 }: GoogleInputProps) => {
+  const night = useNightMode();
+  const backgroundColor = night
+    ? textInputBackgroundColor
+      ? "#283847"
+      : "#1C2834"
+    : textInputBackgroundColor || "white";
   return (
     <View
       className={`flex flex-row items-center justify-center relative z-50 rounded-xl ${containerStyle}`}
@@ -30,10 +37,11 @@ const GoogleTextInput = ({
             position: "relative",
             shadowColor: "#d4d4d4",
           },
+          row: { backgroundColor: night ? "#283847" : "#FFFFFF" },
+          description: { color: night ? "#F5F8FA" : "#18242E" },
           textInput: {
-            backgroundColor: textInputBackgroundColor
-              ? textInputBackgroundColor
-              : "white",
+            color: night ? "#F5F8FA" : "#18242E",
+            backgroundColor,
             fontSize: 16,
             fontWeight: "600",
             marginTop: 5,
@@ -41,9 +49,7 @@ const GoogleTextInput = ({
             borderRadius: 200,
           },
           listView: {
-            backgroundColor: textInputBackgroundColor
-              ? textInputBackgroundColor
-              : "white",
+            backgroundColor,
             position: "relative",
             top: 0,
             width: "100%",
@@ -67,6 +73,7 @@ const GoogleTextInput = ({
         renderLeftButton={() => (
           <View className="justify-center items-center w-6 h-6">
             <Image
+              tintColor={night ? "#C2D4E3" : undefined}
               source={icon ? icon : icons.search}
               className="w-6 h-6"
               resizeMode="contain"
@@ -74,7 +81,7 @@ const GoogleTextInput = ({
           </View>
         )}
         textInputProps={{
-          placeholderTextColor: "gray",
+          placeholderTextColor: night ? "#B2C1CC" : "#687683",
           placeholder: initialLocation ?? "Where do you want to go?",
         }}
       />

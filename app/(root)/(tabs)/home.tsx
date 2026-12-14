@@ -1,7 +1,10 @@
 import { useAuth, useUser } from "@clerk/expo";
 import * as Location from "expo-location";
 import { router } from "expo-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type MapView from "react-native-maps";
+import { useNightMode } from "@/lib/theme";
 import {
   Text,
   View,
@@ -24,13 +27,20 @@ const Home = () => {
   const { user } = useUser();
   const { signOut } = useAuth();
 
-  const { setUserLocation, setDestinationLocation } = useLocationStore();
+  const {
+    setUserLocation,
+    setDestinationLocation,
+    userLatitude,
+    userLongitude,
+  } = useLocationStore();
+  const map = useRef<MapView>(null);
+  const night = useNightMode();
 
   const handleSignOut = async () => {
     await signOut();
   };
 
-  const [hasPermission, setHasPermission] = useState<boolean>(false);
+  const [locationError, setLocationError] = useState("");
 
   const {
     data: recentRides,
@@ -43,17 +53,18 @@ const Home = () => {
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        setHasPermission(false);
+        setLocationError(
+          "Allow location access in Settings to see your pickup point.",
+        );
         return;
       }
 
-      setHasPermission(true);
-      let location = await Location.getCurrentPositionAsync({});
+      const location = await Location.getCurrentPositionAsync({});
 
       const address = await Location.reverseGeocodeAsync({
         latitude: location.coords?.latitude,
         longitude: location.coords?.longitude,
-      });
+      }).catch(() => []);
 
       const loc = address?.[0];
       const formattedAddress = loc
@@ -65,8 +76,12 @@ const Home = () => {
         longitude: location.coords?.longitude,
         address: formattedAddress,
       });
-    })();
-  }, []);
+    })().catch(() =>
+      setLocationError(
+        "Location unavailable. Check that Location Services are on.",
+      ),
+    );
+  }, [setUserLocation]);
 
   const handleDestinationPress = (location: {
     latitude: number;
@@ -79,11 +94,13 @@ const Home = () => {
   };
 
   return (
-    <SafeAreaView className="bg-general-500">
+    <SafeAreaView className="flex-1 bg-general-500 dark:bg-night-page">
       <FlatList
         data={recentRides?.slice(0, 5)}
         renderItem={({ item }) => <RideCard ride={item} />}
-        keyExtractor={(item, index) => (item as any)?.ride_id?.toString() ?? index.toString()}
+        keyExtractor={(item, index) =>
+          (item as any)?.ride_id?.toString() ?? index.toString()
+        }
         className="px-5"
         keyboardShouldPersistTaps="handled"
         refreshing={loading}
@@ -101,45 +118,97 @@ const Home = () => {
                   alt="No recent rides found"
                   resizeMode="contain"
                 />
-                <Text className="text-sm">
-                  {error ? `Failed to load rides: ${error}` : "No recent rides found"}
+                <Text className="text-sm dark:text-white">
+                  {error
+                    ? `Failed to load rides: ${error}`
+                    : "No recent rides found"}
                 </Text>
               </>
             ) : (
-              <ActivityIndicator size="small" color="#000" />
+              <ActivityIndicator size="small" color="#0BA762" />
             )}
           </View>
         )}
         ListHeaderComponent={
           <>
             <View className="flex flex-row items-center justify-between my-5">
-              <Text className="text-2xl font-JakartaExtraBold">
-                Welcome {user?.firstName}👋
+              <Text className="text-2xl font-JakartaExtraBold dark:text-white">
+                Welcome{user?.firstName ? ", " + user.firstName : ""} 👋
               </Text>
               <TouchableOpacity
                 onPress={handleSignOut}
-                className="justify-center items-center w-10 h-10 rounded-full bg-white"
+                accessibilityLabel="Sign out"
+                className="justify-center items-center w-10 h-10 rounded-full bg-white dark:bg-night-surface"
               >
-                <Image source={icons.out} className="w-4 h-4" />
+                <Image
+                  source={icons.out}
+                  tintColor={night ? "white" : "#18242E"}
+                  className="w-4 h-4"
+                />
               </TouchableOpacity>
             </View>
 
             <GoogleTextInput
               icon={icons.search}
-              containerStyle="bg-white shadow-md shadow-neutral-300"
+              containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"
               handlePress={handleDestinationPress}
             />
 
             <>
-              <Text className="text-xl font-JakartaBold mt-5 mb-3">
+              <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
                 Your current location
               </Text>
-              <View className="flex flex-row items-center bg-transparent h-[300px]">
-                <Map />
+              <View
+                className="rounded-[28px] p-1 bg-white dark:bg-night-surface"
+                style={{
+                  borderWidth: 1.5,
+                  borderColor: night ? "#398575" : "#86D4B5",
+                  shadowColor: "#08684D",
+                  shadowOffset: { width: 0, height: 5 },
+                  shadowOpacity: 0.14,
+                  shadowRadius: 10,
+                  elevation: 4,
+                }}
+              >
+                <View className="h-[288px] rounded-[22px] overflow-hidden justify-center bg-emerald-50 dark:bg-night-field">
+                  {locationError ? (
+                    <Text className="text-center px-8 dark:text-white">
+                      {locationError}
+                    </Text>
+                  ) : (
+                    <Map mapRef={map} />
+                  )}
+                  {!locationError &&
+                    userLatitude != null &&
+                    userLongitude != null && (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel="Center map on my location"
+                        className="absolute top-3 right-3 w-11 h-11 rounded-full items-center justify-center bg-white dark:bg-night-surface shadow-sm"
+                        onPress={() =>
+                          map.current?.animateToRegion(
+                            {
+                              latitude: userLatitude,
+                              longitude: userLongitude,
+                              latitudeDelta: 0.01,
+                              longitudeDelta: 0.01,
+                            },
+                            350,
+                          )
+                        }
+                      >
+                        <Ionicons
+                          name="locate"
+                          size={23}
+                          color={night ? "#69E6B0" : "#087B50"}
+                        />
+                      </TouchableOpacity>
+                    )}
+                </View>
               </View>
             </>
 
-            <Text className="text-xl font-JakartaBold mt-5 mb-3">
+            <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
               Recent Rides
             </Text>
           </>

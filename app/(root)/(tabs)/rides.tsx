@@ -18,7 +18,7 @@ const Rides = () => {
   } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-white dark:bg-night-page">
       <FlatList
         data={recentRides ?? []}
         renderItem={({ item }) => <RideCard ride={item} />}
@@ -40,18 +40,18 @@ const Rides = () => {
                   alt="No recent rides found"
                   resizeMode="contain"
                 />
-                <Text className="text-sm">
+                <Text className="text-sm dark:text-white">
                   {error ? `Failed to load rides: ${error}` : "No recent rides found"}
                 </Text>
               </>
             ) : (
-              <ActivityIndicator size="small" color="#000" />
+              <ActivityIndicator size="small" color="#0BA762" />
             )}
           </View>
         )}
         ListHeaderComponent={
           <>
-            <Text className="text-2xl font-JakartaBold my-5">All Rides</Text>
+            <Text className="text-2xl font-JakartaBold my-5 dark:text-white">All Rides</Text>
           </>
         }
       />

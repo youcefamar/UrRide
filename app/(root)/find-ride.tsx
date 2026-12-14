@@ -25,22 +25,22 @@ const FindRide = () => {
   return (
     <RideLayout title="Ride" snapPoints={["85%"]} >
       <View className="my-3">
-        <Text className="text-lg font-JakartaSemiBold mb-3">From</Text>
+        <Text className="text-lg font-JakartaSemiBold mb-3 dark:text-white">From</Text>
         <GoogleTextInput
           icon={icons.target}
           initialLocation={userAddress ?? undefined}
-          containerStyle="bg-neutral-100"
+          containerStyle="bg-neutral-100 dark:bg-night-field"
           textInputBackgroundColor="#f5f5f5"
           handlePress={(location) => setUserLocation(location)}
         />
       </View>
 
       <View className="my-3">
-        <Text className="text-lg font-JakartaSemiBold mb-3">To</Text>
+        <Text className="text-lg font-JakartaSemiBold mb-3 dark:text-white">To</Text>
         <GoogleTextInput
           icon={icons.pin}
           initialLocation={destinationAddress ?? undefined}
-          containerStyle="bg-neutral-100"
+          containerStyle="bg-neutral-100 dark:bg-night-field"
           textInputBackgroundColor="transparent"
           handlePress={(location) => setDestinationLocation(location)}
         />

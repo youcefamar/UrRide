@@ -6,12 +6,16 @@ import { useFonts } from "expo-font";
 import { tokenCache } from "@/lib/auth";
 import * as SplashScreen from "expo-splash-screen";
 import { ClerkProvider, useAuth } from "@clerk/expo";
+import { StatusBar } from "expo-status-bar";
+import { useNightMode, useRestoreTheme } from "@/lib/theme";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const ready = useRestoreTheme();
+  const night = useNightMode();
   const [loaded] = useFonts({
     "Jakarta-Bold": require("../assets/fonts/PlusJakartaSans-Bold.ttf"),
     "Jakarta-ExtraBold": require("../assets/fonts/PlusJakartaSans-ExtraBold.ttf"),
@@ -29,17 +33,18 @@ export default function RootLayout() {
   }
 
   useEffect(() => {
-    if (loaded) {
+    if (loaded && ready) {
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [loaded, ready]);
 
-  if (!loaded) {
+  if (!loaded || !ready) {
     return null;
   }
 
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <StatusBar style={night ? "light" : "dark"} />
       <SessionRoutes />
     </ClerkProvider>
   );

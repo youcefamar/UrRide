@@ -1,3 +1,4 @@
+import { useNightMode } from "@/lib/theme";
 import { icons } from "@/constants";
 import { router } from "expo-router";
 import { Image, Text, TouchableOpacity, View } from "react-native";
@@ -15,29 +16,33 @@ const RideLayout = ({
   children: React.ReactNode;
   snapPoints?: string[];
 }) => {
+  const night = useNightMode();
   const bottomsheetRef = useRef<BottomSheet>(null);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <View className="flex-1 bg-white">
-        <View className="flex-1 bg-blue-500">
+      <View className="flex-1 bg-white dark:bg-night-surface">
+        <View className="flex-1 bg-blue-500 dark:bg-night-page">
           <View className="flex flex-row absolute z-10 top-16 items-center justify-start px-5">
             <TouchableOpacity onPress={() => router.back()}>
-              <View className="w-10 h-10 bg-white rounded-full items-center justify-center">
+              <View className="w-10 h-10 bg-white dark:bg-night-surface rounded-full items-center justify-center">
                 <Image
+                  tintColor={night ? "white" : "black"}
                   source={icons.backArrow}
                   resizeMode="contain"
                   className="w-6 h-6"
                 />
               </View>
             </TouchableOpacity>
-            <Text className="text-xl font-JakartaSemiBold ml-5">
+            <Text className="text-xl font-JakartaSemiBold ml-5 dark:text-white">
               {title || "Go Back"}
             </Text>
           </View>
           <Map />
         </View>
         <BottomSheet 
+          backgroundStyle={{ backgroundColor: night ? "#1C2834" : "white" }}
+          handleIndicatorStyle={{ backgroundColor: night ? "#B2C1CC" : "#52616B" }}
           keyboardBehavior="extend"
           enableDynamicSizing={false}
           ref={bottomsheetRef} 
