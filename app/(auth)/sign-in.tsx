@@ -5,7 +5,7 @@ import { icons, images } from "@/constants";
 import { Link, useRouter} from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Image, ScrollView, Text, View } from "react-native";
-import { useSignIn } from '@clerk/clerk-expo'
+import { useSignIn } from '@clerk/expo/legacy'
 
 
 

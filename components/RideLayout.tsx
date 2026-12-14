@@ -18,7 +18,7 @@ const RideLayout = ({
   const bottomsheetRef = useRef<BottomSheet>(null);
 
   return (
-    <GestureHandlerRootView className="flex-1">
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <View className="flex-1 bg-white">
         <View className="flex-1 bg-blue-500">
           <View className="flex flex-row absolute z-10 top-16 items-center justify-start px-5">
@@ -39,6 +39,7 @@ const RideLayout = ({
         </View>
         <BottomSheet 
           keyboardBehavior="extend"
+          enableDynamicSizing={false}
           ref={bottomsheetRef} 
           snapPoints={snapPoints || ["40%", "85%"]} 
           index={0}

@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/clerk-expo";
+import { useUser } from "@clerk/expo";
 import { ActivityIndicator, FlatList, Image, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -20,7 +20,7 @@ const Rides = () => {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <FlatList
-        data={recentRides}
+        data={recentRides ?? []}
         renderItem={({ item }) => <RideCard ride={item} />}
         keyExtractor={(item, index) => (item as any)?.ride_id?.toString() ?? index.toString()}
         className="px-5"

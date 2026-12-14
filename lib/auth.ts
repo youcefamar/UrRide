@@ -26,6 +26,7 @@ export const tokenCache = {
 export const googleOAuth = async (startOAuthFlow: any) => {
   try {
     const { createdSessionId, setActive, signUp } = await startOAuthFlow({
+      strategy: "oauth_google",
       redirectUrl: Linking.createURL("/(root)/(tabs)/home"),
     });
 
@@ -64,7 +65,7 @@ export const googleOAuth = async (startOAuthFlow: any) => {
     return {
       success: false,
       code: err.code,
-      message: err?.errors[0]?.longMessage,
+      message: err?.errors?.[0]?.longMessage ?? err?.message,
     };
   }
 };

@@ -63,7 +63,7 @@ declare interface ButtonProps extends TouchableOpacityProps {
 }
 
 declare interface GoogleInputProps {
-    icon?: string;
+    icon?: import("react-native").ImageSourcePropType;
     initialLocation?: string;
     containerStyle?: string;
     textInputBackgroundColor?: string;

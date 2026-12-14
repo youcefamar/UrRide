@@ -71,6 +71,17 @@ Make sure you have the following installed on your machine:
 Install the project dependencies using npm:
 `npm install`
 
+### Test on an iPhone with Expo Go
+
+Use Node 24 and Expo Go for SDK 58. Install dependencies with `npm ci` and configure the environment and local database below. Connect the iPhone and computer to the same private Wi-Fi network.
+
+```sh
+npm run db:up
+npm run iphone
+```
+
+Scan the terminal QR code using the iPhone Camera, open Expo Go and allow local network access. Keep Expo running. If the phone cannot connect, check that Windows allows Node.js on your private network. The phone connects to Expo, so keep PostgreSQL bound to localhost.
+
 ### Local PostgreSQL for development
 
 Start Docker Desktop and put this single line in an untracked `.env.local` at the project root.

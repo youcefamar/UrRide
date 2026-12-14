@@ -1,5 +1,5 @@
 process.env.NODE_ENV ||= "development";
-require("@expo/env").load(process.cwd());
+require("@expo/env").loadProjectEnv(process.cwd());
 const { getSql } = require("../lib/database");
 if (process.argv.includes("--local") &&
     new URL(process.env.DATABASE_URL).host !== "127.0.0.1:5433") {

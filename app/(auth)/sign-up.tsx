@@ -2,7 +2,7 @@ import { useState } from "react";
 import OAuth from "@/components/OAuth";
 import { Link, router } from "expo-router";
 import { icons, images } from "@/constants";
-import { useSignUp } from "@clerk/clerk-expo";
+import { useSignUp } from "@clerk/expo/legacy";
 import InputField from "@/components/InputField";
 import ReactNativeModal from "react-native-modal";
 import CustomButton from "@/components/CustomButton";
