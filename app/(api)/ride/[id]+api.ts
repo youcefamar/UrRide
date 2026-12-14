@@ -20,7 +20,9 @@ export async function GET(request: Request, params: { id: string }) {
             rides.destination_latitude,
             rides.destination_longitude,
             rides.ride_time,
-            rides.fare_price,
+            rides.fare_dzd,
+            rides.payment_method,
+            rides.ride_status,
             rides.payment_status,
             rides.created_at,
             json_build_object(

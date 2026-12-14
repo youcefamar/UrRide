@@ -1,4 +1,4 @@
-import {Ride} from "@/types/type";
+import type {Ride} from "@/types/type";
 
 export const sortRides = (rides: Ride[]): Ride[] => {
     return [...rides].sort((a, b) => {
@@ -41,4 +41,7 @@ export function formatDate(dateString: string): string {
     const year = date.getFullYear();
 
     return `${day < 10 ? "0" + day : day} ${month} ${year}`;
+}
+export function formatDzd(amount: number) {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount) + " DZD";
 }

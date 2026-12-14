@@ -11,6 +11,7 @@ async function runMigrations() {
   console.log("🚀 Starting database schema migrations for AI features...");
 
   try {
+    await require("./cash-schema")(sql);
     console.log("Checking and updating 'rides' table columns...");
     await sql`
       ALTER TABLE rides 

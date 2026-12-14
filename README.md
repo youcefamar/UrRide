@@ -4,9 +4,9 @@
 <p align="center"> <a href="https://x.com/arush_singh03" target="_blank"><img alt="" src="https://img.shields.io/badge/Twitter-1DA1F2?style=normal&logo=twitter&logoColor=white" style="vertical-align:center" /></a> <a href="https://www.instagram.com/arushsingh03/" target="_blank"><img alt="" src="https://img.shields.io/badge/Instagram-E4405F?style=normal&logo=instagram&logoColor=white" style="vertical-align:center" /></a> <a href="https://www.linkedin.com/in/arushsingh03}" target="_blank"><img alt="" src="https://img.shields.io/badge/LinkedIn-0077B5?style=normal&logo=linkedin&logoColor=white" style="vertical-align:center" /></a> </p>
 
 # Description
-**UrRide** is a modern React Native-based mobile application that delivers seamless, full-featured ride-hailing capabilities. Users can search destinations, select from nearby drivers with real-time ETA and fare estimates, confirm bookings, make in-app payments with Stripe, and review trip history.
+**UrRide** is a modern React Native-based mobile application that delivers seamless, full-featured ride-hailing capabilities. Users can search destinations, select from nearby drivers with real-time ETA and fare estimates, confirm bookings, pay the driver in cash at drop-off, and review trip history.
 
-> 📖 **Full Feature Documentation:** See [URRIDE_FEATURES.md](URRIDE_FEATURES.md) for a detailed list of all platform features and upcoming AI integrations.
+> 📖 **Full Feature Documentation:** See [URRIDE_FEATURES.md](docs/URRIDE_FEATURES.md) for a detailed list of all platform features and upcoming AI integrations.
 
 # Features
 
@@ -23,12 +23,9 @@
 - Route suggestions, distance calculations, and estimated time of arrival (ETA).
 - Integration of location-based features like pickup and drop-off point selection.
 
-# Payment Processing (Stripe):
+# Cash rides in Algeria
 
-- Seamless and secure payments with Stripe.
-- Support for multiple payment methods including credit/debit cards, digital wallets, etc.
-- Automated fare calculation based on distance and time.
-- Invoice generation and transaction history tracking.
+Riders see the same DZD fare across drivers. Pickup time is separate. Quotes last five minutes. The development rates are 100 DZD plus 30 DZD/km and 5 DZD/min, with a 200 DZD minimum and rounding to the nearest 10 DZD. Edit [the server rates](lib/fares.server.ts) and increment their version when changing prices.
 
 # Database Management (NeonDB):
 
@@ -49,10 +46,7 @@
  <img src = "https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Landing%20Page%203.jpg" style="width: 320px; height: 700px;"></p>
  <h2> Sing-Up & Home Screen Page </h2><br> <p align="center" ><img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Sign%20Up%20Interface.jpg" style="width: 320px; height: 700px;">
  <img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Home%20Page.jpg" style="width: 320px; height: 700px;">
-<img src= "https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Home%20Page%20After%20Booking%20Ride.jpg" style="width: 320px; height: 700px;"></p>
-<h2> Book Ride & Confirm Ride Page </h2><br> <p align="center" ><img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Ride%20Selection%20Page.jpg" style="width: 320px; height: 700px;"> 
-<img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Payment%20Interface%20.jpg" style="width: 320px; height: 700px;"> 
-<img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Payment%20Confirm%20Page.jpg" style="width: 320px; height: 700px;"></p> 
+</p>
 <h2> Profile Page </h2><br><p align="center" ><img src="https://github.com/arushsingh03/uber-clone/blob/main/assets/screenshots/Profile%20Page.jpg" style="width: 320px; height: 700px;"></p>
 </div>
 
@@ -108,12 +102,13 @@ Stopping Docker alone leaves the local override in effect.
 ### API references
 | Syntax | Description |
 | ----------- | ----------- |
-| CLERK_SECRET_KEY | Clerk is used for auth and user management, get keys from [here]("https://clerk.com/") |
-| PLACES_API_KEY | This API provides data about geographical locations such as businesses, landmarks, and other points of interest |
-| DIRECTION_API_KEY | This API is particularly valuable for apps that involve location-based services, such as maps, navigation, logistics, and travel planning. |
-| DATABASE_URL | PostgreSQL connection URL for local Docker or [Neon](https://neon.tech/) |
-| GEOAPIFY_API_KEY |The Geoapify API Key is used to access Geoapify's suite of geolocation and mapping APIs, which provide a variety of location-based services.|
-| STRIPE_SECRET_KEY | Stripe used to securely manage all server-side operations involving payments, transactions, and sensitive customer data. |
+| EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY | Clerk authentication and issuer discovery |
+| EXPO_PUBLIC_GOOGLE_API_KEY | Place search and directions |
+| GOOGLE_DIRECTIONS_KEY | Optional server-only override for quotes |
+| DATABASE_URL | PostgreSQL connection |
+| EXPO_PUBLIC_GEOAPIFY_API_KEY | History map thumbnails |
+
+See [local setup and cash booking tests](docs/repository-setup.md).
 
 #### Running Project   
 `npx expo start`

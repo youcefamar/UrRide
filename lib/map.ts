@@ -1,7 +1,5 @@
 import type { Driver, MarkerData } from "@/types/type";
 
-const directionsAPI = process.env.EXPO_PUBLIC_GOOGLE_API_KEY;
-
 export const generateMarkersFromData = ({
   data,
   userLatitude,
@@ -20,7 +18,6 @@ export const generateMarkersFromData = ({
       longitude: userLongitude + lngOffset,
       title: `${driver.first_name} ${driver.last_name}`,
       ...driver,
-      id: (driver as any).id ?? driver.driver_id,
     };
   });
 };
@@ -73,76 +70,14 @@ export const calculateRegion = ({
   };
 };
 
-async function durationSeconds(
-  origin: string,
-  destination: string,
-  signal?: AbortSignal,
-) {
-  if (!directionsAPI) throw new Error("Directions key unavailable");
-  const controller = new AbortController();
-  const cancel = () => controller.abort();
-  if (signal?.aborted) cancel();
-  signal?.addEventListener("abort", cancel);
-  const timer = setTimeout(cancel, 12000);
-  try {
-    const response = await fetch(
-      `https://maps.googleapis.com/maps/api/directions/json?origin=${origin}&destination=${destination}&key=${directionsAPI}`,
-      { signal: controller.signal },
-    );
-    if (!response.ok) throw new Error("Directions request failed");
-    const data = await response.json();
-    const seconds = data?.routes?.[0]?.legs?.[0]?.duration?.value;
-    if (data?.status !== "OK" || !Number.isFinite(seconds) || seconds <= 0) {
-      throw new Error("No valid route duration");
-    }
-    return seconds as number;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", cancel);
-  }
-}
-
-export async function calculateDriverTimes({
-  markers,
-  userLatitude,
-  userLongitude,
-  destinationLatitude,
-  destinationLongitude,
-  signal,
-}: {
-  markers: MarkerData[];
-  userLatitude: number;
-  userLongitude: number;
-  destinationLatitude: number;
-  destinationLongitude: number;
-  signal?: AbortSignal;
-}): Promise<MarkerData[]> {
-  const pickup = [userLatitude, userLongitude].join(",");
-  const destination = [destinationLatitude, destinationLongitude].join(",");
-  const trip = await durationSeconds(pickup, destination, signal);
-  const results = await Promise.allSettled(
-    markers.map(async (marker) => {
-      const approach = await durationSeconds(
-        [marker.latitude, marker.longitude].join(","),
-        pickup,
-        signal,
-      );
-      const time = (approach + trip) / 60;
-      if (!Number.isFinite(time)) throw new Error("Invalid travel time");
-      return { ...marker, time, price: (time * 0.5).toFixed(2) };
-    }),
-  );
-  return results.flatMap((result) =>
-    result.status === "fulfilled" ? [result.value] : [],
-  );
-}
-
 export function hasFare(driver?: MarkerData) {
   return (
-    !!driver &&
-    Number.isFinite(driver.time) &&
-    Number(driver.time) > 0 &&
-    Number.isFinite(Number(driver.price)) &&
-    Number(driver.price) > 0
+    !!driver?.quoteId &&
+    !!driver.requestId &&
+    Number.isSafeInteger(driver.fareDzd) &&
+    Number(driver.fareDzd) > 0 &&
+    Number(driver.pickupMinutes) > 0 &&
+    Number(driver.distanceM) > 0 &&
+    Number(driver.durationS) > 0
   );
 }

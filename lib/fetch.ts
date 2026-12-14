@@ -1,5 +1,12 @@
 import { useClerk } from "@clerk/expo";
-import { useState, useEffect, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
+import { useState, useCallback } from "react";
+
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super("Request failed (" + status + ")");
+  }
+}
 
 export function useApi() {
   const clerk = useClerk();
@@ -13,17 +20,14 @@ export function useApi() {
       headers.set("Authorization", "Bearer " + token);
       const response = await fetch(url, { ...options, headers });
       if (response.status === 401) throw new Error("Please sign in again.");
-      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      if (!response.ok) throw new ApiError(response.status);
       return response.json();
     },
     [clerk],
   );
 }
 
-export const useFetch = <T>(
-  url: string | null | undefined,
-  options?: RequestInit,
-) => {
+export const useFetch = <T>(url: string | null | undefined) => {
   const fetchAPI = useApi();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
@@ -36,7 +40,7 @@ export const useFetch = <T>(
     setError(null);
 
     try {
-      const result = await fetchAPI(url, options);
+      const result = await fetchAPI(url);
       if (result?.error) {
         throw new Error(
           typeof result.error === "string"
@@ -52,9 +56,11 @@ export const useFetch = <T>(
     }
   }, [url, fetchAPI]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useFocusEffect(
+    useCallback(() => {
+      void fetchData();
+    }, [fetchData]),
+  );
 
   return { data, loading, error, refetch: fetchData };
 };

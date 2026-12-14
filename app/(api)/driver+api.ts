@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     try{
         const sql = getSql();
 
-        const response = await sql `SELECT * FROM drivers`;
+        const response = await sql `SELECT * FROM drivers WHERE is_available ORDER BY id LIMIT 6`;
 
         return Response.json({ data: response });
     } catch (error) {

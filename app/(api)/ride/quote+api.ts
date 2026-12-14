@@ -1,0 +1,57 @@
+import { getSql } from "@/lib/database";
+import { requireSession } from "@/lib/session.server";
+import { generateMarkersFromData } from "@/lib/map";
+import { priceRoute, rates, validPoint } from "@/lib/fares.server";
+
+export async function POST(request: Request) {
+  const user = await requireSession(request);
+  if (typeof user !== "string") return user;
+  const { pickup, destination } =
+    (await request.json().catch(() => null)) ?? {};
+  if (!validPoint(pickup) || !validPoint(destination)) {
+    return Response.json({ error: "Invalid route" }, { status: 400 });
+  }
+  const sql = getSql();
+  const data =
+    await sql`SELECT id, first_name,last_name,profile_image_url,car_image_url,car_seats,rating
+    FROM drivers WHERE is_available ORDER BY id LIMIT 6`;
+  if (!data.length)
+    return Response.json({ error: "No drivers" }, { status: 422 });
+  const drivers = generateMarkersFromData({
+    data,
+    userLatitude: pickup.latitude,
+    userLongitude: pickup.longitude,
+  });
+  const result = await priceRoute(pickup, destination, drivers).catch(
+    () => null,
+  );
+  if (!result?.available.length)
+    return Response.json({ error: "No routes available" }, { status: 422 });
+  const { metres, seconds, fare, available } = result;
+  // Only store validated route fields. All price and driver data comes from the server.
+  const route = JSON.stringify({
+    from: pickup.address.trim(),
+    to: destination.address.trim(),
+    fromLat: pickup.latitude,
+    fromLng: pickup.longitude,
+    toLat: destination.latitude,
+    toLng: destination.longitude,
+  });
+  await sql`DELETE FROM ride_quotes q WHERE expires_at < now() - interval '1 day'
+    AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.quote_id = q.id)`;
+  const [quote] =
+    await sql`INSERT INTO ride_quotes (user_id,route,driver_ids,fare_dzd,distance_m,duration_s,rate_version)
+    VALUES (${user}, ${route}::text::jsonb, ${JSON.stringify(available.map((d) => d.id))}::text::jsonb, ${fare}, ${metres}, ${seconds}, ${rates.version})
+    RETURNING id, expires_at, gen_random_uuid() AS request_id`;
+  return Response.json({
+    data: available.map((driver) => ({
+      ...driver,
+      quoteId: quote.id,
+      requestId: quote.request_id,
+      expiresAt: quote.expires_at,
+      fareDzd: fare,
+      distanceM: metres,
+      durationS: seconds,
+    })),
+  });
+}

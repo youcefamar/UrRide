@@ -2,13 +2,10 @@ import CustomButton from "@/components/CustomButton";
 import DriverCard from "@/components/DriverCard";
 import RideLayout from "@/components/RideLayout";
 import { useApi } from "@/lib/fetch";
-import {
-  calculateDriverTimes,
-  generateMarkersFromData,
-  hasFare,
-} from "@/lib/map";
+import { hasFare } from "@/lib/map";
+import { rideText as en } from "@/constants/en";
 import { useDriverStore, useLocationStore } from "@/store";
-import type { Driver } from "@/types/type";
+import type { MarkerData } from "@/types/type";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
@@ -22,6 +19,8 @@ export default function ConfirmRide() {
     clearSelectedDriver,
   } = useDriverStore();
   const {
+    userAddress,
+    destinationAddress,
     userLatitude,
     userLongitude,
     destinationLatitude,
@@ -46,24 +45,27 @@ export default function ConfirmRide() {
         destinationLongitude == null
       )
         return;
-      const { data }: { data: Driver[] } = await fetchAPI("/(api)/driver", {
-        signal,
-      });
-      if (signal.aborted || !data?.length) return;
-      const markers = generateMarkersFromData({
-        data,
-        userLatitude,
-        userLongitude,
-      });
-      const fares = await calculateDriverTimes({
-        markers,
-        userLatitude,
-        userLongitude,
-        destinationLatitude,
-        destinationLongitude,
-        signal,
-      });
-      if (!signal.aborted) setDrivers(fares.filter(hasFare));
+      const { data }: { data: MarkerData[] } = await fetchAPI(
+        "/(api)/ride/quote",
+        {
+          signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pickup: {
+              address: userAddress,
+              latitude: userLatitude,
+              longitude: userLongitude,
+            },
+            destination: {
+              address: destinationAddress,
+              latitude: destinationLatitude,
+              longitude: destinationLongitude,
+            },
+          }),
+        },
+      );
+      if (!signal.aborted) setDrivers(data.filter(hasFare));
     }
 
     loadFares()
@@ -76,6 +78,8 @@ export default function ConfirmRide() {
     return () => controller.abort();
   }, [
     attempt,
+    userAddress,
+    destinationAddress,
     userLatitude,
     userLongitude,
     destinationLatitude,
@@ -89,26 +93,19 @@ export default function ConfirmRide() {
     drivers.find((driver) => driver.id === selectedDriver),
   );
   return (
-    <RideLayout
-      quotes={drivers}
-      title="Choose a driver"
-      snapPoints={["65%", "85%"]}
-    >
+    <RideLayout quotes={drivers} title={en.choose} snapPoints={["65%", "85%"]}>
       {loading ? (
         <View className="items-center mt-8">
           <ActivityIndicator color="#0BA762" />
-          <Text className="mt-3 dark:text-white">Calculating fares…</Text>
+          <Text className="mt-3 dark:text-white">{en.loading}</Text>
         </View>
       ) : !drivers.length ? (
         <View className="mt-6 mx-4">
           <Text className="font-JakartaBold text-xl dark:text-white">
-            No fares available
+            {en.unavailable}
           </Text>
-          <Text className="my-4 dark:text-night-muted">
-            We couldn't calculate a route. Try again or change your pickup or
-            destination.
-          </Text>
-          <CustomButton title="Try again" onPress={() => retry((n) => n + 1)} />
+          <Text className="my-4 dark:text-night-muted">{en.retryHint}</Text>
+          <CustomButton title={en.retry} onPress={() => retry((n) => n + 1)} />
         </View>
       ) : (
         <FlatList
@@ -126,7 +123,7 @@ export default function ConfirmRide() {
               <CustomButton
                 disabled={!canBook}
                 style={{ opacity: canBook ? 1 : 0.5 }}
-                title="Select Ride"
+                title={en.review}
                 onPress={() => {
                   if (canBook) router.push("/(root)/book-ride");
                 }}

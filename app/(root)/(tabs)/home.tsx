@@ -1,7 +1,7 @@
 import { useAuth, useUser } from "@clerk/expo";
 import * as Location from "expo-location";
-import { router } from "expo-router";
-import { useState, useEffect, useRef } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type MapView from "react-native-maps";
 import { useNightMode } from "@/lib/theme";
@@ -30,11 +30,18 @@ const Home = () => {
   const {
     setUserLocation,
     setDestinationLocation,
+    clearDestinationLocation,
     userLatitude,
     userLongitude,
   } = useLocationStore();
   const map = useRef<MapView>(null);
   const night = useNightMode();
+
+  useFocusEffect(
+    useCallback(() => {
+      clearDestinationLocation();
+    }, [clearDestinationLocation]),
+  );
 
   const handleSignOut = async () => {
     await signOut();
