@@ -48,7 +48,7 @@ const RideCard = ({ ride }: { ride: Ride }) => {
               Driver
             </Text>
             <Text className="text-md font-JakartaBold">
-              {ride.driver.first_name} {ride.driver.last_name}
+              {ride.driver?.first_name} {ride.driver?.last_name}
             </Text>
           </View>
 
@@ -57,7 +57,16 @@ const RideCard = ({ ride }: { ride: Ride }) => {
               Car Seats
             </Text>
             <Text className="text-md font-JakartaBold">
-              {ride.driver.car_seats}
+              {ride.driver?.car_seats}
+            </Text>
+          </View>
+
+          <View className="flex flex-row items-center w-full justify-between mb-5">
+            <Text className="text-md font-JakartaMedium text-gray-500">
+              Fare Price
+            </Text>
+            <Text className="text-md font-JakartaBold text-[#0CC25F]">
+              ${(Number(ride.fare_price) / 100).toFixed(2)}
             </Text>
           </View>
 

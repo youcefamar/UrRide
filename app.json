@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Uber",
-    "slug": "uber",
+    "name": "UrRide",
+    "slug": "urride",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "urride",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/images/splash.png",
@@ -20,7 +20,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.arushsingh03.uber"
+      "package": "com.urride.app"
     },
     "web": {
       "bundler": "metro",

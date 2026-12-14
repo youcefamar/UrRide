@@ -8,7 +8,7 @@ import { ReactNativeModal } from "react-native-modal";
 import CustomButton from "@/components/CustomButton";
 import { images } from "@/constants";
 import { fetchAPI } from "@/lib/fetch";
-import { useLocationStore } from "@/store";
+import { useDriverStore, useLocationStore } from "@/store";
 import { PaymentProps } from "@/types/type";
 
 const Payment = ({
@@ -26,7 +26,9 @@ const Payment = ({
     destinationLatitude,
     destinationAddress,
     destinationLongitude,
+    clearDestinationLocation,
   } = useLocationStore();
+  const { clearSelectedDriver } = useDriverStore();
 
   const { userId } = useAuth();
   const [success, setSuccess] = useState<boolean>(false);
@@ -45,7 +47,7 @@ const Payment = ({
 
   const initializePaymentSheet = async () => {
     const { error } = await initPaymentSheet({
-      merchantDisplayName: "Ryde, Inc.",
+      merchantDisplayName: "UrRide, Inc.",
       intentConfiguration: {
         mode: {
           amount: parseInt(amount) * 100,
@@ -56,65 +58,80 @@ const Payment = ({
           shouldSavePaymentMethod,
           intentCreationCallback,
         ) => {
-          const { paymentIntent, customer } = await fetchAPI(
-            "/(api)/(stripe)/create",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                name: fullName || email.split("@")[0],
-                email: email,
-                amount: amount,
-                paymentMethodId: paymentMethod.id,
-              }),
-            },
-          );
-
-          if (paymentIntent.client_secret) {
-            const { result } = await fetchAPI("/(api)/(stripe)/pay", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                payment_method_id: paymentMethod.id,
-                payment_intent_id: paymentIntent.id,
-                customer_id: customer,
-                client_secret: paymentIntent.client_secret,
-              }),
-            });
-
-            if (result.client_secret) {
-              await fetchAPI("/(api)/ride/create", {
+          try {
+            const { paymentIntent, customer } = await fetchAPI(
+              "/(api)/(stripe)/create",
+              {
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                  origin_address: userAddress,
-                  destination_address: destinationAddress,
-                  origin_latitude: userLatitude,
-                  origin_longitude: userLongitude,
-                  destination_latitude: destinationLatitude,
-                  destination_longitude: destinationLongitude,
-                  ride_time: rideTime.toFixed(0),
-                  fare_price: parseInt(amount) * 100,
-                  payment_status: "paid",
-                  driver_id: driverId,
-                  user_id: userId,
+                  name: fullName || email.split("@")[0],
+                  email: email,
+                  amount: amount,
+                  paymentMethodId: paymentMethod.id,
+                }),
+              },
+            );
+
+            if (paymentIntent?.client_secret) {
+              const { result } = await fetchAPI("/(api)/(stripe)/pay", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  payment_method_id: paymentMethod.id,
+                  payment_intent_id: paymentIntent.id,
+                  customer_id: customer,
+                  client_secret: paymentIntent.client_secret,
                 }),
               });
 
+              if (result?.client_secret) {
+                await fetchAPI("/(api)/ride/create", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    origin_address: userAddress,
+                    destination_address: destinationAddress,
+                    origin_latitude: userLatitude,
+                    origin_longitude: userLongitude,
+                    destination_latitude: destinationLatitude,
+                    destination_longitude: destinationLongitude,
+                    ride_time: rideTime ? rideTime.toFixed(0) : "0",
+                    fare_price: parseInt(amount) * 100,
+                    payment_status: "paid",
+                    driver_id: driverId,
+                    user_id: userId,
+                  }),
+                });
+
+                intentCreationCallback({
+                  clientSecret: result.client_secret,
+                });
+              } else {
+                intentCreationCallback({
+                  error: { code: "Failed", message: "Failed to confirm payment intent." },
+                });
+              }
+            } else {
               intentCreationCallback({
-                clientSecret: result.client_secret,
+                error: { code: "Failed", message: "Failed to create payment intent." },
               });
             }
+          } catch (err: any) {
+            console.error("Payment error:", err);
+            intentCreationCallback({
+              error: { code: "Failed", message: err?.message || "Payment process failed." },
+            });
           }
         },
       },
-      returnURL: "myapp://book-ride",
+      returnURL: "urride://book-ride",
     });
 
     if (!error) {
@@ -150,6 +167,8 @@ const Payment = ({
             title="Back Home"
             onPress={() => {
               setSuccess(false);
+              clearDestinationLocation();
+              clearSelectedDriver();
               router.push("/(root)/(tabs)/home");
             }}
             className="mt-5"

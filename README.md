@@ -1,10 +1,12 @@
 <div align="center">
-      <h1> <img src="https://cdn-icons-png.flaticon.com/128/4277/4277508.png"><br/>Ryde</h1>
+      <h1> <img src="https://cdn-icons-png.flaticon.com/128/4277/4277508.png"><br/>UrRide</h1>
      </div>
 <p align="center"> <a href="https://x.com/arush_singh03" target="_blank"><img alt="" src="https://img.shields.io/badge/Twitter-1DA1F2?style=normal&logo=twitter&logoColor=white" style="vertical-align:center" /></a> <a href="https://www.instagram.com/arushsingh03/" target="_blank"><img alt="" src="https://img.shields.io/badge/Instagram-E4405F?style=normal&logo=instagram&logoColor=white" style="vertical-align:center" /></a> <a href="https://www.linkedin.com/in/arushsingh03}" target="_blank"><img alt="" src="https://img.shields.io/badge/LinkedIn-0077B5?style=normal&logo=linkedin&logoColor=white" style="vertical-align:center" /></a> </p>
 
 # Description
-The Ryde or Uber-clone is a React Native-based mobile application that mimics the core functionalities of ride-hailing services like Uber. The project focuses on building a robust and user-friendly platform that allows users to book rides, view ride details, and make payments seamlessly. The application integrates multiple technologies and services such as Clerk for authentication, Google Maps APIs for location and routing, Stripe for payment processing, NeonDB for database management, and TailwindCSS for styling.
+**UrRide** is a modern React Native-based mobile application that delivers seamless, full-featured ride-hailing capabilities. Users can search destinations, select from nearby drivers with real-time ETA and fare estimates, confirm bookings, make in-app payments with Stripe, and review trip history.
+
+> 📖 **Full Feature Documentation:** See [URRIDE_FEATURES.md](URRIDE_FEATURES.md) for a detailed list of all platform features and upcoming AI integrations.
 
 # Features
 
@@ -69,13 +71,36 @@ Make sure you have the following installed on your machine:
 Install the project dependencies using npm:
 `npm install`
 
+### Local PostgreSQL for development
+
+Start Docker Desktop and put this single line in an untracked `.env.local` at the project root.
+
+```dotenv
+DATABASE_URL=postgresql://uber:localdev@127.0.0.1:5433/uber
+```
+
+Keep the other services configured in `.env`. Remove any shell-level DATABASE_URL override before starting Expo.
+
+```sh
+npm run db:up
+npm run android
+```
+
+The Expo API runs on the host and connects to Postgres 16. The emulator only calls the API.
+Docker initializes the tables and three sample drivers on first startup. The startup script then runs migrations.
+Use `docker compose exec db psql -U uber -d uber` to inspect the database.
+Run `npm run db:stop` to stop it and retain data in the Docker volume.
+
+To switch back to Neon, remove the DATABASE_URL override from `.env.local` and restart Expo.
+Stopping Docker alone leaves the local override in effect.
+
 ### API references
 | Syntax | Description |
 | ----------- | ----------- |
 | CLERK_SECRET_KEY | Clerk is used for auth and user management, get keys from [here]("https://clerk.com/") |
 | PLACES_API_KEY | This API provides data about geographical locations such as businesses, landmarks, and other points of interest |
 | DIRECTION_API_KEY | This API is particularly valuable for apps that involve location-based services, such as maps, navigation, logistics, and travel planning. |
-| DATABASE_URL | Connection url for any MySQL database, or use [neon]("https://neon.tech/") |
+| DATABASE_URL | PostgreSQL connection URL for local Docker or [Neon](https://neon.tech/) |
 | GEOAPIFY_API_KEY |The Geoapify API Key is used to access Geoapify's suite of geolocation and mapping APIs, which provide a variety of location-based services.|
 | STRIPE_SECRET_KEY | Stripe used to securely manage all server-side operations involving payments, transactions, and sensitive customer data. |
 

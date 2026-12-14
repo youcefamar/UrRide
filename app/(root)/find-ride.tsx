@@ -4,7 +4,7 @@ import RideLayout from "@/components/RideLayout";
 import { icons } from "@/constants";
 import { useLocationStore } from "@/store";
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 const FindRide = () => {
   const {
@@ -14,13 +14,21 @@ const FindRide = () => {
     setUserLocation,
   } = useLocationStore();
 
+  const handleFindNow = () => {
+    if (!userAddress || !destinationAddress) {
+      Alert.alert("Missing Location", "Please enter both pickup and destination locations.");
+      return;
+    }
+    router.push("/(root)/confirm-ride");
+  };
+
   return (
     <RideLayout title="Ride" snapPoints={["85%"]} >
       <View className="my-3">
         <Text className="text-lg font-JakartaSemiBold mb-3">From</Text>
         <GoogleTextInput
           icon={icons.target}
-          initialLocation={userAddress}
+          initialLocation={userAddress ?? undefined}
           containerStyle="bg-neutral-100"
           textInputBackgroundColor="#f5f5f5"
           handlePress={(location) => setUserLocation(location)}
@@ -30,8 +38,8 @@ const FindRide = () => {
       <View className="my-3">
         <Text className="text-lg font-JakartaSemiBold mb-3">To</Text>
         <GoogleTextInput
-          icon={icons.target}
-          initialLocation={destinationAddress}
+          icon={icons.pin}
+          initialLocation={destinationAddress ?? undefined}
           containerStyle="bg-neutral-100"
           textInputBackgroundColor="transparent"
           handlePress={(location) => setDestinationLocation(location)}
@@ -40,7 +48,7 @@ const FindRide = () => {
 
       <CustomButton
         title="Find Now"
-        onPress={() => router.push("/(root)/confirm-ride")}
+        onPress={handleFindNow}
       />
     </RideLayout>
   );

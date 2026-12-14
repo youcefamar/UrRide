@@ -27,8 +27,8 @@ const Home = () => {
 
   const { setUserLocation, setDestinationLocation } = useLocationStore();
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await signOut();
     router.replace("/(auth)/sign-in");
   };
 
@@ -38,7 +38,8 @@ const Home = () => {
     data: recentRides,
     loading,
     error,
-  } = useFetch<Ride[]>(`/(api)/ride/${user?.id}`);
+    refetch,
+  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
 
   useEffect(() => {
     (async () => {
@@ -48,17 +49,23 @@ const Home = () => {
         return;
       }
 
+      setHasPermission(true);
       let location = await Location.getCurrentPositionAsync({});
 
       const address = await Location.reverseGeocodeAsync({
-        latitude: location.coords?.latitude!,
-        longitude: location.coords?.longitude!,
+        latitude: location.coords?.latitude,
+        longitude: location.coords?.longitude,
       });
+
+      const loc = address?.[0];
+      const formattedAddress = loc
+        ? [loc.name, loc.city || loc.region].filter(Boolean).join(", ")
+        : "Current Location";
 
       setUserLocation({
         latitude: location.coords?.latitude,
         longitude: location.coords?.longitude,
-        address: `${address[0].name}, ${address[0].region}`,
+        address: formattedAddress,
       });
     })();
   }, []);
@@ -78,9 +85,11 @@ const Home = () => {
       <FlatList
         data={recentRides?.slice(0, 5)}
         renderItem={({ item }) => <RideCard ride={item} />}
-        keyExtractor={(item, index) => index.toString()}
+        keyExtractor={(item, index) => (item as any)?.ride_id?.toString() ?? index.toString()}
         className="px-5"
         keyboardShouldPersistTaps="handled"
+        refreshing={loading}
+        onRefresh={refetch}
         contentContainerStyle={{
           paddingBottom: 100,
         }}
@@ -94,7 +103,9 @@ const Home = () => {
                   alt="No recent rides found"
                   resizeMode="contain"
                 />
-                <Text className="text-sm">No recent rides found</Text>
+                <Text className="text-sm">
+                  {error ? `Failed to load rides: ${error}` : "No recent rides found"}
+                </Text>
               </>
             ) : (
               <ActivityIndicator size="small" color="#000" />

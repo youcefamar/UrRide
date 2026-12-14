@@ -1,5 +1,5 @@
 import { useState } from "react";
-import OAut from "@/components/OAuth";
+import OAuth from "@/components/OAuth";
 import { Link, router } from "expo-router";
 import { icons, images } from "@/constants";
 import { useSignUp } from "@clerk/clerk-expo";
@@ -28,28 +28,31 @@ const SignUp = () => {
 
   const onSignUpPress = async () => {
     if (!isLoaded) {
-      return
+      return;
     }
 
     try {
+      const nameParts = form.name.trim().split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+
       await signUp.create({
         emailAddress: form.email,
         password: form.password,
+        firstName,
+        lastName,
       });
 
-
-
-      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' })
+      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
 
       setVerification({
         ...verification,
-
         state: "pending"
-      })
+      });
     } catch (err: any) {
-      Alert.alert("Error", err.errors[0].longMessage);
+      Alert.alert("Error", err?.errors?.[0]?.longMessage || err?.message || "Failed to sign up");
     }
-  }
+  };
 
   const onPressVerify = async () => {
     if (!isLoaded) return;
@@ -62,7 +65,10 @@ const SignUp = () => {
 
       if (completeSignUp.status === 'complete') {
         await fetchAPI('/(api)/user', {
-          method : "POST",
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             name: form.name,
             email: form.email,
@@ -70,16 +76,19 @@ const SignUp = () => {
           }),
         });
 
-
-        await setActive({ session: completeSignUp.createdSessionId })
-        setVerification({ ...verification, state: "success" })
+        await setActive({ session: completeSignUp.createdSessionId });
+        setVerification({ ...verification, state: "success" });
       } else {
-        setVerification({ ...verification, error: "Verification Failed", state: "failed" })
+        setVerification({ ...verification, error: "Verification Failed", state: "failed" });
       }
     } catch (err: any) {
-      setVerification({ ...verification, error: err.errors[0].longMessage, state: "failed" })
+      setVerification({
+        ...verification,
+        error: err?.errors?.[0]?.longMessage || err?.message || "Verification failed",
+        state: "failed"
+      });
     }
-  }
+  };
 
 
   return (
@@ -120,7 +129,7 @@ const SignUp = () => {
             className="mt-6"
           />
 
-          <OAut />
+          <OAuth />
 
           <Link
             href="/sign-in"
@@ -197,7 +206,3 @@ const SignUp = () => {
 };
 
 export default SignUp;
-
-function setVerification(arg0: any) {
-  throw new Error("Function not implemented.");
-}

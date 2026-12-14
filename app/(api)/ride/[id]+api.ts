@@ -1,11 +1,11 @@
-import {neon} from "@neondatabase/serverless";
+import { getSql } from "@/lib/database";
 
-export async function GET(request: Request, {id}: { id: string }) {
-    if (!id)
+export async function GET(request: Request, params: { id: string }) {
+    if (!params?.id)
         return Response.json({error: "Missing required fields"}, {status: 400});
 
     try {
-        const sql = neon(`${process.env.DATABASE_URL}`);
+        const sql = getSql();
         const response = await sql`
         SELECT
             rides.ride_id,
@@ -19,7 +19,7 @@ export async function GET(request: Request, {id}: { id: string }) {
             rides.fare_price,
             rides.payment_status,
             rides.created_at,
-            'driver', json_build_object(
+            json_build_object(
                 'driver_id', drivers.id,
                 'first_name', drivers.first_name,
                 'last_name', drivers.last_name,
@@ -33,7 +33,7 @@ export async function GET(request: Request, {id}: { id: string }) {
         INNER JOIN
             drivers ON rides.driver_id = drivers.id
         WHERE 
-            rides.user_id = ${id}
+            rides.user_id = ${params.id}
         ORDER BY 
             rides.created_at DESC;
         `;

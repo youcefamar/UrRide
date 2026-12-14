@@ -14,16 +14,19 @@ const Rides = () => {
     data: recentRides,
     loading,
     error,
-  } = useFetch<Ride[]>(`/(api)/ride/${user?.id}`);
+    refetch,
+  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
 
   return (
     <SafeAreaView className="flex-1 bg-white">
       <FlatList
         data={recentRides}
         renderItem={({ item }) => <RideCard ride={item} />}
-        keyExtractor={(item, index) => index.toString()}
+        keyExtractor={(item, index) => (item as any)?.ride_id?.toString() ?? index.toString()}
         className="px-5"
         keyboardShouldPersistTaps="handled"
+        refreshing={loading}
+        onRefresh={refetch}
         contentContainerStyle={{
           paddingBottom: 100,
         }}
@@ -37,7 +40,9 @@ const Rides = () => {
                   alt="No recent rides found"
                   resizeMode="contain"
                 />
-                <Text className="text-sm">No recent rides found</Text>
+                <Text className="text-sm">
+                  {error ? `Failed to load rides: ${error}` : "No recent rides found"}
+                </Text>
               </>
             ) : (
               <ActivityIndicator size="small" color="#000" />

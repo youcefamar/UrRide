@@ -1,14 +1,14 @@
-import { neon } from "@neondatabase/serverless";
+import { getSql } from "@/lib/database";
 
 export async function GET() {
     try{
-        const sql = neon(`${process.env.DATABASE_URL}`);
+        const sql = getSql();
 
         const response = await sql `SELECT * FROM drivers`;
 
         return Response.json({ data: response });
-    } catch (error){
-        console.log(error);
-        return Response.json({ error: error });
+    } catch (error) {
+        console.error("Error fetching drivers:", error);
+        return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }
 }

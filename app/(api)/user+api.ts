@@ -1,8 +1,8 @@
-import { neon } from "@neondatabase/serverless";
+import { getSql } from "@/lib/database";
 
 export async function POST(request: Request) {
   try {
-    const sql = neon(`${process.env.DATABASE_URL}`);
+    const sql = getSql();
     const { name, email, clerkId } = await request.json();
 
     if (!name || !email || !clerkId) {
@@ -10,6 +10,11 @@ export async function POST(request: Request) {
         { error: "Missing required fields" },
         { status: 400 },
       );
+    }
+
+    const existingUser = await sql`SELECT * FROM users WHERE clerk_id = ${clerkId}`;
+    if (existingUser.length > 0) {
+      return Response.json({ data: existingUser[0] }, { status: 200 });
     }
 
     const response = await sql`
@@ -22,11 +27,10 @@ export async function POST(request: Request) {
         ${name}, 
         ${email},
         ${clerkId}
-     );`;
+      )
+      RETURNING *;`;
 
-    return new Response(JSON.stringify({ data: response }), {
-      status: 201,
-    });
+    return Response.json({ data: response[0] }, { status: 201 });
   } catch (error) {
     console.error("Error creating user:", error);
     return Response.json({ error: "Internal Server Error" }, { status: 500 });

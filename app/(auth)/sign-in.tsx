@@ -1,10 +1,10 @@
 import CustomButton from "@/components/CustomButton";
 import InputField from "@/components/InputField";
-import OAut from "@/components/OAuth";
+import OAuth from "@/components/OAuth";
 import { icons, images } from "@/constants";
 import { Link, useRouter} from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Alert, Image, ScrollView, Text, View } from "react-native";
 import { useSignIn } from '@clerk/clerk-expo'
 
 
@@ -30,13 +30,13 @@ const SignIn = ()  => {
     
           if (signInAttempt.status === 'complete') {
             await setActive({ session: signInAttempt.createdSessionId })
-            router.replace('/')
+            router.replace('/(root)/(tabs)/home')
           } else {
-            // See https://clerk.com/docs/custom-flows/error-handling
-            // for more info on error handling
+            Alert.alert("Sign In Failed", "Please check your credentials or complete verification.");
             console.error(JSON.stringify(signInAttempt, null, 2))
           }
         } catch (err: any) {
+          Alert.alert("Error", err?.errors?.[0]?.longMessage || err?.message || "Failed to sign in.");
           console.error(JSON.stringify(err, null, 2))
         }
       }, [isLoaded, form.email, form.password])
@@ -72,7 +72,7 @@ const SignIn = ()  => {
                     className="mt-6" 
                     />
 
-                    <OAut />
+                    <OAuth />
 
                     <Link 
                     href="/sign-up"

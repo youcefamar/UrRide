@@ -4,7 +4,7 @@ import { Text, TouchableOpacity } from "react-native";
 const getBgVariantStyle = (variant: ButtonProps['bgVariant']) => {
     switch (variant) {
         case "secondary":
-            return  "bg-grey-500";
+            return  "bg-gray-500";
         case "danger":
             return  "bg-red-500";
         case "success":
@@ -20,11 +20,11 @@ const getTextVariantStyle = (variant: ButtonProps['textVariant']) => {
         case "primary":
             return  "text-black";
         case "secondary":
-            return  "text-grey-100";
+            return  "text-gray-100";
         case "danger":
-            return  "bg-red-100";
+            return  "text-red-500";
         case "success":
-            return  "bg-green-100";
+            return  "text-green-500";
         default: 
             return  "text-white";
     }

@@ -20,8 +20,8 @@ const BookRide = () => {
   return (
     <StripeProvider
       publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY!}
-      merchantIdentifier="merchant.com.uber"
-      urlScheme="myapp"
+      merchantIdentifier="merchant.com.urride"
+      urlScheme="urride"
     >
       <RideLayout title="Book Ride">
         <>
@@ -64,7 +64,7 @@ const BookRide = () => {
             <View className="flex flex-row items-center justify-between w-full border-b border-white py-3">
               <Text className="text-lg font-JakartaRegular">Pickup Time</Text>
               <Text className="text-lg font-JakartaRegular">
-                {formatTime(parseInt(`${driverDetails.time}`) || 5)}
+                {formatTime(parseInt(`${driverDetails?.time ?? 5}`) || 5)}
               </Text>
             </View>
 
@@ -94,9 +94,9 @@ const BookRide = () => {
 
           <Payment
             fullName={user?.fullName!}
-            email={user?.emailAddresses[0].emailAddress!}
+            email={user?.emailAddresses?.[0]?.emailAddress!}
             amount={driverDetails?.price!}
-            driverId={driverDetails?.id}
+            driverId={driverDetails?.id!}
             rideTime={driverDetails?.time!}
           />
         </>

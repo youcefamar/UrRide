@@ -29,7 +29,8 @@ const Profile = () => {
           <View className="flex flex-col items-start justify-start w-full">
             <InputField
               label="First name"
-              placeholder={user?.firstName || "Not Found"}
+              value={user?.firstName || ""}
+              placeholder="Not Found"
               containerStyle="w-full"
               inputStyle="p-3.5"
               editable={false}
@@ -37,7 +38,8 @@ const Profile = () => {
 
             <InputField
               label="Last name"
-              placeholder={user?.lastName || "Not Found"}
+              value={user?.lastName || ""}
+              placeholder="Not Found"
               containerStyle="w-full"
               inputStyle="p-3.5"
               editable={false}
@@ -45,9 +47,8 @@ const Profile = () => {
 
             <InputField
               label="Email"
-              placeholder={
-                user?.primaryEmailAddress?.emailAddress || "Not Found"
-              }
+              value={user?.primaryEmailAddress?.emailAddress || ""}
+              placeholder="Not Found"
               containerStyle="w-full"
               inputStyle="p-3.5"
               editable={false}
@@ -55,7 +56,8 @@ const Profile = () => {
 
             <InputField
               label="Phone"
-              placeholder={user?.primaryPhoneNumber?.phoneNumber || "Not Found"}
+              value={user?.primaryPhoneNumber?.phoneNumber || ""}
+              placeholder="Not Found"
               containerStyle="w-full"
               inputStyle="p-3.5"
               editable={false}

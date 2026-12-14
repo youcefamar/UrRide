@@ -1,4 +1,4 @@
-import {neon} from "@neondatabase/serverless";
+import { getSql } from "@/lib/database";
 
 export async function POST(request: Request) {
     try {
@@ -20,12 +20,12 @@ export async function POST(request: Request) {
         if (
             !origin_address ||
             !destination_address ||
-            !origin_latitude ||
-            !origin_longitude ||
-            !destination_latitude ||
-            !destination_longitude ||
-            !ride_time ||
-            !fare_price ||
+            origin_latitude === undefined || origin_latitude === null ||
+            origin_longitude === undefined || origin_longitude === null ||
+            destination_latitude === undefined || destination_latitude === null ||
+            destination_longitude === undefined || destination_longitude === null ||
+            ride_time === undefined || ride_time === null ||
+            fare_price === undefined || fare_price === null ||
             !payment_status ||
             !driver_id ||
             !user_id
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const sql = neon(`${process.env.DATABASE_URL}`);
+        const sql = getSql();
 
         const response = await sql`
         INSERT INTO rides ( 

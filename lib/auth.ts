@@ -7,11 +7,6 @@ export const tokenCache = {
   async getToken(key: string) {
     try {
       const item = await SecureStore.getItemAsync(key);
-      if (item) {
-        console.log(`${key} was used 🔐 \n`);
-      } else {
-        console.log("No values stored under key: " + key);
-      }
       return item;
     } catch (error) {
       console.error("SecureStore get item error: ", error);
@@ -38,11 +33,14 @@ export const googleOAuth = async (startOAuthFlow: any) => {
       if (setActive) {
         await setActive({ session: createdSessionId });
 
-        if (signUp.createdUserId) {
+        if (signUp?.createdUserId) {
           await fetchAPI("/(api)/user", {
             method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
             body: JSON.stringify({
-              name: `${signUp.firstName} ${signUp.lastName}`,
+              name: [signUp.firstName, signUp.lastName].filter(Boolean).join(" ") || "User",
               email: signUp.emailAddress,
               clerkId: signUp.createdUserId,
             }),

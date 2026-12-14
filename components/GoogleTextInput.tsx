@@ -53,9 +53,10 @@ const GoogleTextInput = ({
           },
         }}
         onPress={(data, details = null) => {
+          if (!details?.geometry?.location) return;
           handlePress({
-            latitude: details?.geometry.location.lat!,
-            longitude: details?.geometry.location.lng!,
+            latitude: details.geometry.location.lat,
+            longitude: details.geometry.location.lng,
             address: data.description,
           });
         }}
@@ -74,7 +75,7 @@ const GoogleTextInput = ({
         )}
         textInputProps={{
           placeholderTextColor: "gray",
-          placeholder: initialLocation ?? "Where the fuck you wanna go?",
+          placeholder: initialLocation ?? "Where do you want to go?",
         }}
       />
     </View>
