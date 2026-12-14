@@ -1,66 +1,51 @@
-import React from "react";
-import {Image, Text, TouchableOpacity, View} from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { rideText as en } from "@/constants/en";
+import { formatDzd } from "@/lib/utils";
+import type { DriverCardProps } from "@/types/type";
 
-import {icons} from "@/constants";
-import {formatTime} from "@/lib/utils";
-import {DriverCardProps} from "@/types/type";
-
-const DriverCard = ({item, selected, setSelected}: DriverCardProps) => {
-    return (
-        <TouchableOpacity
-            onPress={setSelected}
-            className={`${
-                selected === item.id ? "bg-general-600 dark:bg-night-field" : "bg-white dark:bg-night-surface"
-            } flex flex-row items-center justify-between py-5 px-3 rounded-xl`}
+export default function DriverCard({
+  item,
+  selected,
+  setSelected,
+}: DriverCardProps) {
+  const active = item.id === selected;
+  return (
+    <TouchableOpacity
+      onPress={setSelected}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: active }}
+      className={`mb-2 p-3 rounded-2xl flex-row items-center border ${active ? "bg-emerald-50 border-emerald-500 dark:bg-night-field" : "border-gray-200 bg-white dark:bg-night-surface dark:border-night-line"}`}
+    >
+      <View className="flex-1 mr-2">
+        <Text
+          className="font-JakartaBold text-base dark:text-white"
+          numberOfLines={1}
         >
-            <Image
-                source={{uri: item.profile_image_url}}
-                className="w-14 h-14 rounded-full"
-            />
-
-            <View className="flex-1 flex flex-col items-start justify-center mx-3">
-                <View className="flex flex-row items-center justify-start mb-1">
-                    <Text className="text-lg font-JakartaRegular dark:text-white">{item.title}</Text>
-
-                    <View className="flex flex-row items-center space-x-1 ml-2">
-                        <Image source={icons.star} className="w-3.5 h-3.5"/>
-                        <Text className="text-sm font-JakartaRegular dark:text-white">{item.rating}</Text>
-                    </View>
-                </View>
-
-                <View className="flex flex-row items-center justify-start">
-                    <View className="flex flex-row items-center">
-                        <Image source={icons.dollar} className="w-4 h-4"/>
-                        <Text className="text-sm font-JakartaRegular ml-1 dark:text-white">
-                            ${item.price}
-                        </Text>
-                    </View>
-
-                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1 dark:text-night-muted">
-                        |
-                    </Text>
-
-                    <Text className="text-sm font-JakartaRegular text-general-800 dark:text-night-muted">
-                        {formatTime(parseInt(`${item.time}`) || 5)}
-                    </Text>
-
-                    <Text className="text-sm font-JakartaRegular text-general-800 mx-1 dark:text-night-muted">
-                        |
-                    </Text>
-
-                    <Text className="text-sm font-JakartaRegular text-general-800 dark:text-night-muted">
-                        {item.car_seats} seats
-                    </Text>
-                </View>
-            </View>
-
-            <Image
-                source={{uri: item.car_image_url}}
-                className="h-14 w-14"
-                resizeMode="contain"
-            />
-        </TouchableOpacity>
-    );
-};
-
-export default DriverCard;
+          {item.title}
+        </Text>
+        <Text className="font-JakartaMedium text-sm text-slate-600 dark:text-night-muted mt-1">
+          {en.pickup(item.pickupMinutes!)} · {en.seats(item.car_seats)}
+        </Text>
+      </View>
+      <View className="items-end">
+        <Text className="font-JakartaBold text-base dark:text-white">
+          {formatDzd(item.fareDzd!)}
+        </Text>
+        <View className="flex-row items-center mt-1">
+          <Ionicons name="star" color="#E7A420" size={14} />
+          <Text className="ml-1 dark:text-white">
+            {Number(item.rating).toFixed(1)}
+          </Text>
+        </View>
+      </View>
+      <View className="ml-2">
+        <Ionicons
+          size={21}
+          name={active ? "checkmark-circle" : "ellipse-outline"}
+          color={active ? "#089764" : "#94A3B8"}
+        />
+      </View>
+    </TouchableOpacity>
+  );
+}

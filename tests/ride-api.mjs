@@ -4,7 +4,25 @@ import { registerHooks } from "node:module";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 
 process.env.EXPO_PUBLIC_GOOGLE_API_KEY = "mock";
-const { calculateDriverTimes } = await import("../lib/map.ts");
+const { priceRoute, fareDzd } = await import("../lib/fares.server.ts");
+const { formatDzd } = await import("../lib/utils.ts");
+test("DZD rounding, minimum and invalid distances", () => {
+  assert.equal(fareDzd(1000, 300), 200);
+  assert.equal(fareDzd(5000, 900), 330);
+  assert.equal(fareDzd(12000, 1500), 590);
+  assert.equal(formatDzd(fareDzd(50000, 3600)), "1,900 DZD");
+  for (const m of [0, -1, NaN, undefined]) assert.throws(() => fareDzd(m, 60));
+});
+function calculateDriverTimes(trip) {
+  return priceRoute(
+    { latitude: trip.userLatitude, longitude: trip.userLongitude },
+    {
+      latitude: trip.destinationLatitude,
+      longitude: trip.destinationLongitude,
+    },
+    trip.markers,
+  );
+}
 const trip = {
   userLatitude: 0,
   userLongitude: 1,
@@ -18,7 +36,7 @@ const trip = {
 const route = (value) =>
   Response.json({
     status: "OK",
-    routes: [{ legs: [{ duration: { value } }] }],
+    routes: [{ legs: [{ duration: { value }, distance: { value: 5000 } }] }],
   });
 
 test("an unavailable trip never gets a quote", async (t) => {
@@ -47,14 +65,15 @@ test("request the trip once, skip failed pickups and preserve a valid fare", asy
   );
   const fares = await calculateDriverTimes(trip);
   assert.equal(fetch.mock.callCount(), 3);
-  assert.deepEqual(fares, [{ ...trip.markers[1], time: 3, price: "1.50" }]);
+  assert.equal(fares.fare, 260);
+  assert.deepEqual(fares.available, [{ ...trip.markers[1], pickupMinutes: 1 }]);
 });
 
 test("all failed pickups leave no drivers", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) =>
-    url.includes("origin=0,1") ? route(120) : route(0),
+    new URL(url).searchParams.get("origin") === "0,1" ? route(120) : route(0),
   );
-  assert.deepEqual(await calculateDriverTimes(trip), []);
+  assert.deepEqual((await calculateDriverTimes(trip)).available, []);
 });
 
 test("signed sessions, identity binding and invalid fares", async (t) => {

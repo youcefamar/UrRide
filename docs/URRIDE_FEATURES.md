@@ -1,6 +1,6 @@
 # 🚗 UrRide — Comprehensive Application Feature Guide
 
-> **UrRide** is a full-featured, production-ready mobile ride-hailing application built with **React Native (Expo)**, **TypeScript**, **TailwindCSS (NativeWind)**, **Clerk Authentication**, **Neon PostgreSQL**, and **Stripe Payments**.
+> **UrRide** is a development mobile ride-hailing application built with **React Native (Expo)**, **TypeScript**, **TailwindCSS (NativeWind)**, **Clerk Authentication**, **Neon PostgreSQL**, and **cash fares in DZD**.
 > 
 > This document provides an exhaustive breakdown of all active features, architecture components, and planned AI/ML integrations in the UrRide platform.
 
@@ -53,26 +53,19 @@
 |---|---|---|
 | **Origin & Destination Search** | "Ride" search screen validating that both pickup and destination are provided before proceeding. | [`app/(root)/find-ride.tsx`](file:///D:/Projects/uber-clone/app/(root)/find-ride.tsx) |
 | **Nearby Driver Ingestion** | Fetches active drivers from the database (`/api/driver`) and renders driver markers on the map. | [`app/(api)/driver+api.ts`](file:///D:/Projects/uber-clone/app/(api)/driver+api.ts), [`components/Map.tsx`](file:///D:/Projects/uber-clone/components/Map.tsx) |
-| **ETA & Duration Computation** | Calculates driver arrival times to user, and journey duration from user to destination via Directions API. | [`lib/map.ts`](file:///D:/Projects/uber-clone/lib/map.ts) |
-| **Driver Selection Bottom Sheet** | Expandable bottom sheet (`@gorhom/bottom-sheet`) displaying ranked list of available drivers. | [`app/(root)/confirm-ride.tsx`](file:///D:/Projects/uber-clone/app/(root)/confirm-ride.tsx) |
-| **Driver Detail Cards** | Displays driver profile picture, car photo, verified rating (`item.rating`), car seats, estimated fare, and ETA. | [`components/DriverCard.tsx`](file:///D:/Projects/uber-clone/components/DriverCard.tsx) |
+| **ETA & Duration Computation** | Calculates driver arrival times to user, and journey duration from user to destination via Directions API. | [Server pricing](../lib/fares.server.ts) |
+| **Driver Selection Bottom Sheet** | Expandable bottom sheet (`@gorhom/bottom-sheet`) displaying list of available drivers. | [`app/(root)/confirm-ride.tsx`](file:///D:/Projects/uber-clone/app/(root)/confirm-ride.tsx) |
+| **Driver Detail Cards** | Shows the driver name, rating, seats, DZD fare and pickup estimate. | [`components/DriverCard.tsx`](file:///D:/Projects/uber-clone/components/DriverCard.tsx) |
 | **Selected Driver Highlighting** | Dynamic visual styling highlighting the chosen driver on the list and marking their car on the map with a custom selected icon. | [`components/DriverCard.tsx`](file:///D:/Projects/uber-clone/components/DriverCard.tsx), [`components/Map.tsx`](file:///D:/Projects/uber-clone/components/Map.tsx) |
 | **Driver Selection Validation** | Prevents advancing to booking without choosing an active driver. | [`app/(root)/confirm-ride.tsx`](file:///D:/Projects/uber-clone/app/(root)/confirm-ride.tsx) |
 
 ---
 
-### 4. 💳 In-App Payment Processing (Stripe Integration)
+### 4. Cash at drop-off
 
-| Feature | Description | File Reference |
-|---|---|---|
-| **Ride Summary & Overview** | Comprehensive pre-payment review displaying driver details, car capacity, fare price, pickup time, and full addresses. | [`app/(root)/book-ride.tsx`](file:///D:/Projects/uber-clone/app/(root)/book-ride.tsx) |
-| **Stripe Payment Sheet** | Native Stripe sheet supporting credit/debit cards and digital wallets with `urride` merchant configuration. | [`components/Payment.tsx`](file:///D:/Projects/uber-clone/components/Payment.tsx) |
-| **Customer & Ephemeral Key Creation** | Automatic Stripe customer registration and ephemeral key issuance via serverless API route. | [`app/(api)/(stripe)/create+api.ts`](file:///D:/Projects/uber-clone/app/(api)/(stripe)/create+api.ts) |
-| **Payment Confirmation** | Authorizes and confirms PaymentIntent with attached payment method securely. | [`app/(api)/(stripe)/pay+api.ts`](file:///D:/Projects/uber-clone/app/(api)/(stripe)/pay+api.ts) |
-| **Database Ride Creation** | Automatically inserts completed trip into the Neon PostgreSQL `rides` table with `payment_status: "paid"`. | [`app/(api)/ride/create+api.ts`](file:///D:/Projects/uber-clone/app/(api)/ride/create+api.ts) |
-| **Success Modal & State Reset** | Displays booking confirmation modal; tapping "Back Home" clears destination coordinates and selected driver to reset booking state. | [`components/Payment.tsx`](file:///D:/Projects/uber-clone/components/Payment.tsx) |
+The API calculates a DZD quote using passenger distance and duration. Driver approach time only affects the pickup estimate. Confirmation creates a requested ride with cash due. Driver collection and trip completion are planned separately.
 
----
+See [the ride plan](algeria-ride-plan.md) and [setup](repository-setup.md).
 
 ### 5. 📜 Ride History & Past Trips
 
@@ -81,7 +74,7 @@
 | **Recent Rides Widget** | Displays the user's latest 5 rides directly on the Home dashboard. | [`app/(root)/(tabs)/home.tsx`](file:///D:/Projects/uber-clone/app/(root)/(tabs)/home.tsx) |
 | **Full Rides History Screen** | Dedicated "Rides" tab listing all historical trips ordered by timestamp descending. | [`app/(root)/(tabs)/rides.tsx`](file:///D:/Projects/uber-clone/app/(root)/(tabs)/rides.tsx) |
 | **Static Map Preview** | Visual route snapshot for every trip rendered via Geoapify Static Map API. | [`components/RideCard.tsx`](file:///D:/Projects/uber-clone/components/RideCard.tsx) |
-| **Comprehensive Trip Card** | Displays pickup address, destination, date & time, driver full name, passenger seats, formatted fare price (e.g. `$14.50`), and payment status badge. | [`components/RideCard.tsx`](file:///D:/Projects/uber-clone/components/RideCard.tsx) |
+| **Comprehensive Trip Card** | Displays pickup address, destination, date & time, driver full name, passenger seats, formatted fare price (e.g. `330 DZD`), and payment status badge. | [`components/RideCard.tsx`](file:///D:/Projects/uber-clone/components/RideCard.tsx) |
 | **Native Pull-to-Refresh** | Native `RefreshControl` integration on both Home and Rides lists to fetch latest rides on demand. | [`app/(root)/(tabs)/home.tsx`](file:///D:/Projects/uber-clone/app/(root)/(tabs)/home.tsx), [`app/(root)/(tabs)/rides.tsx`](file:///D:/Projects/uber-clone/app/(root)/(tabs)/rides.tsx) |
 
 ---
@@ -122,7 +115,7 @@ The database schema and API routes have already been migrated to support the 10 
 * **Styling:** TailwindCSS 3.3.2, NativeWind v2
 * **Authentication:** Clerk Expo SDK (`@clerk/clerk-expo`)
 * **Database:** Neon Serverless PostgreSQL (`@neondatabase/serverless`)
-* **Payments:** Stripe React Native (`@stripe/stripe-react-native`)
+* **Payments** Cash at drop-off.
 * **State Management:** Zustand
 * **Geospatial & Maps:** `react-native-maps`, `react-native-maps-directions`, Google Directions API, Google Places API, Geoapify Static Maps
 * **Gestures & UI:** `@gorhom/bottom-sheet`, `react-native-gesture-handler`, `react-native-reanimated`

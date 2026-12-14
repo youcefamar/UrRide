@@ -1,6 +1,6 @@
 # UrRide • Algeria ride plan
 
-**Planning draft · 14 December 2026**
+**Phase 1 implemented · Device check pending · 14 December 2026**
 
 The first milestone is a rider booking a trip in Algeria, seeing one fare in Algerian dinars, completing a simulated ride and paying the driver in cash. Ship one phase at a time. Review its acceptance checks before starting the next.
 
@@ -13,7 +13,7 @@ The first milestone is a rider booking a trip in Algeria, seeing one fare in Alg
 | English is the default. French and Arabic are available. | Save the selection on the device in Profile, with a language picker before sign-in. |
 | Target Algeria. | Begin with simulated drivers and test routes in one city. Confirm the pilot city before field testing. |
 
-## What the current app does
+## Baseline before Phase 1
 
 - [Route calculation](../lib/map.ts) adds driver approach time to passenger travel time, then multiplies total minutes by 0.5. Different drivers can produce different prices for the same ride.
 - [Booking](../app/%28root%29/book-ride.tsx) and [Payment](../components/Payment.tsx) rely on Stripe. The client submits a price multiplied by 100 and marks the ride paid. [Ride history](../components/RideCard.tsx) divides by 100.
@@ -53,13 +53,19 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 **Goal** — A rider can book with no card, Stripe credentials or payment sheet. Deliver the following tasks together so the first working build has consistent money units.
 
-- [ ] Add a server-side pricing function with versioned rates. Fetch route metres and seconds from the directions service. Keep pickup ETA separate. Return a short-lived quote tied to the signed-in rider and route.
-- [ ] Add a migration for existing Docker volumes and update fresh installs. Store new amounts as integer `fare_dzd`, with `payment_method = cash`, `payment_status = due` and `ride_status = requested`. Retain the original quote and route data.
-- [ ] Preserve legacy rows. Do not relabel previous cents as dinars. Show “Previous fare unavailable” for unconverted history and exclude it from DZD totals. Test migration twice on a copy before using real data.
-- [ ] Replace checkout with **Confirm ride** and “Pay the driver 330 DZD in cash at drop-off” using the quoted amount. Submit the quote ID, selected driver and a unique booking request ID. Validate ownership, expiry and driver availability on the server. Prevent duplicate bookings on retry. Ignore client claims about price or payment status.
-- [ ] Use one DZD formatter in driver cards, booking, history and later receipts. Remove dollar icons, symbols, USD labels and cents conversions. Check the bundled images and onboarding copy too.
-- [ ] Remove StripeProvider, PaymentSheet, both Stripe routes, both Stripe packages, unused imports, environment examples and obsolete setup instructions/screenshots. Update the lockfile. Leave actual account and hosted credential deletion outside this code change.
-- [ ] Put new interface strings in an English dictionary ready for Phase 2.
+- [x] Add a server-side pricing function with versioned rates. Fetch route metres and seconds from the directions service. Keep pickup ETA separate. Return a short-lived quote tied to the signed-in rider and route.
+- [x] Add a migration for existing Docker volumes and update fresh installs. Store new amounts as integer `fare_dzd`, with `payment_method = cash`, `payment_status = due` and `ride_status = requested`. Retain the original quote and route data.
+- [x] Preserve legacy rows. Do not relabel previous cents as dinars. Show “Previous fare unavailable” for unconverted history and exclude it from DZD totals. Test migration twice on a copy before using real data.
+- [x] Replace checkout with **Confirm ride** and “Pay the driver 330 DZD in cash at drop-off” using the quoted amount. Submit the quote ID, selected driver and a unique booking request ID. Validate ownership, expiry and driver availability on the server. Prevent duplicate bookings on retry. Ignore client claims about price or payment status.
+- [x] Use one DZD formatter in driver cards, booking, history and later receipts. Remove dollar icons, symbols, USD labels and cents conversions. Check the bundled images and onboarding copy too.
+- [x] Remove StripeProvider, PaymentSheet, both Stripe routes, both Stripe packages, unused imports, environment examples and obsolete setup instructions/screenshots. Update the lockfile. Leave actual account and hosted credential deletion outside this code change.
+- [x] Put new interface strings in an English dictionary ready for Phase 2.
+
+- [x] Add repeatable local seed data. Run `npm run db:seed` for three additional drivers and three sample trips under a separate fictional rider.
+
+**Checked** — TypeScript, both Expo Go bundles, signed test sessions, simulated directions and isolated PostgreSQL integration tests passed. Repeated migrations preserved legacy data and simultaneous submissions created one cash-due ride.
+
+**Device check pending** — Use an authenticated phone and live directions to confirm the complete flow.
 
 **Pass when** the same example trip shows 330 DZD for every driver, on confirmation and after reloading history. Two taps create one ride, still due. An expired quote requires a new confirmation. Missing routes cannot be booked. Both native builds work without Stripe configuration.
 

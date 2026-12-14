@@ -1,7 +1,7 @@
 import {TextInputProps, TouchableOpacityProps} from "react-native";
 
 declare interface Driver {
-    driver_id: number;
+    id: number;
     first_name: string;
     last_name: string;
     profile_image_url: string;
@@ -21,8 +21,13 @@ declare interface MarkerData {
     rating: number;
     first_name: string;
     last_name: string;
-    time?: number;
-    price?: string;
+    pickupMinutes?: number;
+    fareDzd?: number;
+    quoteId?: string;
+    requestId?: string;
+    expiresAt?: string;
+    distanceM?: number;
+    durationS?: number;
 }
 
 declare interface MapProps {
@@ -41,7 +46,10 @@ declare interface Ride {
     destination_latitude: number;
     destination_longitude: number;
     ride_time: number;
-    fare_price: number;
+    ride_id: number;
+    fare_dzd: number | null;
+    payment_method: "cash" | null;
+    ride_status: string | null;
     payment_status: string;
     driver_id: number;
     user_email: string;
@@ -87,14 +95,6 @@ declare interface InputFieldProps extends TextInputProps {
     inputStyle?: string;
     iconStyle?: string;
     className?: string;
-}
-
-declare interface PaymentProps {
-    fullName: string;
-    email: string;
-    amount: string;
-    driverId: number;
-    rideTime: number;
 }
 
 declare interface LocationStore {

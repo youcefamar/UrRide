@@ -1,7 +1,8 @@
+import { rideText as en } from "@/constants/en";
 import { Image, Text, View } from "react-native";
 
 import { icons } from "@/constants";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatTime, formatDzd } from "@/lib/utils";
 import { Ride } from "@/types/type";
 
 const RideCard = ({ ride }: { ride: Ride }) => {
@@ -19,14 +20,20 @@ const RideCard = ({ ride }: { ride: Ride }) => {
           <View className="flex flex-col mx-5 gap-y-5 flex-1">
             <View className="flex flex-row items-center gap-x-2">
               <Image source={icons.to} className="w-5 h-5" />
-              <Text className="text-md font-JakartaMedium dark:text-white" numberOfLines={1}>
+              <Text
+                className="text-md font-JakartaMedium dark:text-white"
+                numberOfLines={1}
+              >
                 {ride.origin_address}
               </Text>
             </View>
 
             <View className="flex flex-row items-center gap-x-2">
               <Image source={icons.point} className="w-5 h-5" />
-              <Text className="text-md font-JakartaMedium dark:text-white" numberOfLines={1}>
+              <Text
+                className="text-md font-JakartaMedium dark:text-white"
+                numberOfLines={1}
+              >
                 {ride.destination_address}
               </Text>
             </View>
@@ -38,7 +45,10 @@ const RideCard = ({ ride }: { ride: Ride }) => {
             <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
               Date & Time
             </Text>
-            <Text className="text-md font-JakartaBold dark:text-white" numberOfLines={1}>
+            <Text
+              className="text-md font-JakartaBold dark:text-white"
+              numberOfLines={1}
+            >
               {formatDate(ride.created_at)}, {formatTime(ride.ride_time)}
             </Text>
           </View>
@@ -63,21 +73,23 @@ const RideCard = ({ ride }: { ride: Ride }) => {
 
           <View className="flex flex-row items-center w-full justify-between mb-5">
             <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              Fare Price
+              {en.fare}
             </Text>
             <Text className="text-md font-JakartaBold text-[#0CC25F]">
-              ${(Number(ride.fare_price) / 100).toFixed(2)}
+              {ride.fare_dzd == null ? en.previous : formatDzd(ride.fare_dzd)}
             </Text>
           </View>
 
           <View className="flex flex-row items-center w-full justify-between">
             <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              Payment Status
+              {ride.ride_status === "requested" ? en.requested : "Payment"}
             </Text>
-            <Text
-              className={`text-md capitalize font-JakartaBold ${ride.payment_status === "paid" ? "text-green-500" : "text-red-500"}`}
-            >
-              {ride.payment_status}
+            <Text className="font-JakartaBold text-emerald-700 dark:text-emerald-300">
+              {ride.payment_method === "cash"
+                ? ride.payment_status === "due"
+                  ? en.cashDue
+                  : en.cashPaid
+                : ride.payment_status}
             </Text>
           </View>
         </View>
