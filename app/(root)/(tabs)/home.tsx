@@ -28,7 +28,6 @@ const Home = () => {
 
   const handleSignOut = async () => {
     await signOut();
-    router.replace("/(auth)/sign-in");
   };
 
   const [hasPermission, setHasPermission] = useState<boolean>(false);

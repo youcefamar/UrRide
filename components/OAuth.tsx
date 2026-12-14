@@ -1,24 +1,35 @@
 import { useSSO } from "@clerk/expo";
-import { router } from "expo-router";
+import * as Linking from "expo-linking";
 import { Alert, Image, Text, View } from "react-native";
 
 import CustomButton from "@/components/CustomButton";
 import { icons } from "@/constants";
-import { googleOAuth } from "@/lib/auth";
+import type { useAuthAction } from "@/lib/useAuthAction";
 
-const OAuth = () => {
+const OAuth = ({ action }: { action: ReturnType<typeof useAuthAction> }) => {
   const { startSSOFlow } = useSSO();
 
   const handleGoogleSignIn = async () => {
-    const result = await googleOAuth(startSSOFlow);
-
-    if (result.code === "session_exists") {
-      Alert.alert("Success", "Session exists. Redirecting to home screen.");
-      router.replace("/(root)/(tabs)/home");
-      return;
+    try {
+      const { createdSessionId, setActive, authSessionResult } =
+        await startSSOFlow({
+          strategy: "oauth_google",
+          redirectUrl: Linking.createURL("/"),
+        });
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+      } else if (authSessionResult?.type === "success") {
+        Alert.alert(
+          "Sign in incomplete",
+          "Please complete verification to continue.",
+        );
+      }
+    } catch (err: any) {
+      Alert.alert(
+        "Google sign-in failed",
+        err?.errors?.[0]?.longMessage ?? err?.message,
+      );
     }
-
-    Alert.alert(result.success ? "Success" : "Error", result.message);
   };
 
   return (
@@ -41,7 +52,8 @@ const OAuth = () => {
         )}
         bgVariant="outline"
         textVariant="primary"
-        onPress={handleGoogleSignIn}
+        disabled={action.busy}
+        onPress={() => action.run(handleGoogleSignIn)}
       />
     </View>
   );

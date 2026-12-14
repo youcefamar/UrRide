@@ -1,29 +1,28 @@
+import { useAuthAction } from "@/lib/useAuthAction";
 import { useState } from "react";
 import OAuth from "@/components/OAuth";
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { icons, images } from "@/constants";
 import { useSignUp } from "@clerk/expo/legacy";
 import InputField from "@/components/InputField";
 import ReactNativeModal from "react-native-modal";
 import CustomButton from "@/components/CustomButton";
 import { Alert, Image, ScrollView, Text, View } from "react-native";
-import { fetchAPI } from "@/lib/fetch";
-
 
 const SignUp = () => {
   const { isLoaded, signUp, setActive } = useSignUp();
-  const [showSuccessModal, setshowSuccessModal] = useState(false);
+  const action = useAuthAction();
 
   const [form, setform] = useState({
-    name: '',
-    email: '',
-    password: '',
+    name: "",
+    email: "",
+    password: "",
   });
 
   const [verification, setVerification] = useState({
     state: "default",
     error: "",
-    code: ""
+    code: "",
   });
 
   const onSignUpPress = async () => {
@@ -43,14 +42,17 @@ const SignUp = () => {
         lastName,
       });
 
-      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
 
       setVerification({
         ...verification,
-        state: "pending"
+        state: "pending",
       });
     } catch (err: any) {
-      Alert.alert("Error", err?.errors?.[0]?.longMessage || err?.message || "Failed to sign up");
+      Alert.alert(
+        "Error",
+        err?.errors?.[0]?.longMessage || err?.message || "Failed to sign up",
+      );
     }
   };
 
@@ -58,46 +60,39 @@ const SignUp = () => {
     if (!isLoaded) return;
 
     try {
-      const completeSignUp = await signUp
-        .attemptEmailAddressVerification({
-          code: verification.code,
-        });
+      const completeSignUp = await signUp.attemptEmailAddressVerification({
+        code: verification.code,
+      });
 
-      if (completeSignUp.status === 'complete') {
-        await fetchAPI('/(api)/user', {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: form.name,
-            email: form.email,
-            clerkId: completeSignUp.createdUserId,
-          }),
-        });
-
+      if (completeSignUp.status === "complete") {
         await setActive({ session: completeSignUp.createdSessionId });
-        setVerification({ ...verification, state: "success" });
       } else {
-        setVerification({ ...verification, error: "Verification Failed", state: "failed" });
+        setVerification({
+          ...verification,
+          error: "Verification Failed",
+          state: "pending",
+        });
       }
     } catch (err: any) {
       setVerification({
         ...verification,
-        error: err?.errors?.[0]?.longMessage || err?.message || "Verification failed",
-        state: "failed"
+        error:
+          err?.errors?.[0]?.longMessage ||
+          err?.message ||
+          "Verification failed",
+        state: "pending",
       });
     }
   };
-
 
   return (
     <ScrollView className="flex-1 bg-white">
       <View className="flex-1 bg-white">
         <View className="relative w-full h-[250px]">
-          <Image
-            source={images.signUpCar} className="z-0 w-full h-[250px]" />
-          <Text className="text-2xl text-black font-JakartaSemiBold absolute bottom-5 left-5">Create Your Account</Text>
+          <Image source={images.signUpCar} className="z-0 w-full h-[250px]" />
+          <Text className="text-2xl text-black font-JakartaSemiBold absolute bottom-5 left-5">
+            Create Your Account
+          </Text>
         </View>
         <View className="p-5">
           <InputField
@@ -125,25 +120,28 @@ const SignUp = () => {
 
           <CustomButton
             title="Sign Up"
-            onPress={onSignUpPress}
+            disabled={!isLoaded || action.busy}
+            onPress={() => action.run(onSignUpPress)}
             className="mt-6"
           />
 
-          <OAuth />
+          <OAuth action={action} />
 
           <Link
+            disabled={action.busy}
             href="/sign-in"
             className="text-lg text-center text-general-200 mt-6"
           >
-            <Text>Already have an account?{" "}</Text>
+            <Text>Already have an account? </Text>
             <Text className="text-primary-500">LogIn</Text>
           </Link>
         </View>
 
         <ReactNativeModal
           isVisible={verification.state === "pending"}
-          onModalHide={() =>{
-            if(verification.state === "success") setshowSuccessModal(true)
+          onBackButtonPress={() => {
+            if (!action.busy)
+              setVerification({ state: "default", error: "", code: "" });
           }}
         >
           <View className="bg-white px-7 py-9 rounded-2xl min-h-[300px]">
@@ -160,7 +158,8 @@ const SignUp = () => {
               placeholder="12345"
               value={verification.code}
               keyboardType="numeric"
-              onChangeText={(code) => setVerification({ ...verification, code })
+              onChangeText={(code) =>
+                setVerification({ ...verification, code })
               }
             />
 
@@ -170,34 +169,21 @@ const SignUp = () => {
               </Text>
             )}
 
-            <CustomButton 
-            title="Verify Email" 
-            onPress={onPressVerify} 
-            className="mt-5 bg-success-500" 
-            />
-          </View>
-        </ReactNativeModal>
-        <ReactNativeModal isVisible={showSuccessModal}>
-          <View className="bg-white px-7 py-9 rounded-2xl min-h-[300px]">
-            <Image
-              source={images.check}
-              className="w-[110px] h-[110px] mx-auto my-5"
-            />
-            <Text className="text-3xl font-JakartaBold text-center">
-              Verified
-            </Text>
-            <Text className="text-base text-gray-400 font-Jakarta text-center mt-2">
-              You have successfully verified your account.
-            </Text>
-
             <CustomButton
-              title="Browse Home"
-              onPress={() => {
-                setshowSuccessModal(false);
-                router.push("/(root)/(tabs)/home")}}
-              className="mt-5"
+              title="Verify Email"
+              disabled={!isLoaded || action.busy}
+              onPress={() => action.run(onPressVerify)}
+              className="mt-5 bg-success-500"
             />
-
+            <Text
+              className="mt-5 text-center"
+              onPress={() => {
+                if (!action.busy)
+                  setVerification({ state: "default", error: "", code: "" });
+              }}
+            >
+              Cancel
+            </Text>
           </View>
         </ReactNativeModal>
       </View>
