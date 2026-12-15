@@ -19,9 +19,18 @@ Use `npm run android` for the emulator. The API runs on the Expo host. The local
 
 English is the default. Choose Français or العربية on the welcome screen, on the sign-in and registration forms or in Profile. Language and night mode are saved separately. On web, a language cookie sets the document language and reading direction on the next server render.
 
-After starting Expo in development, sign out if needed and choose **New rider** for empty history or **Returning rider** for a sample trip. Tap the destination on Home to review a fixed Algiers trip for 330 DZD. Confirming it adds a temporary ride. Use the sign-out icon to leave the demo. Reloading clears demo rides. Neither demo creates a Clerk account or writes to PostgreSQL.
+After starting Expo in development, sign out if needed and choose **New rider** for empty history or **Returning rider** for a sample trip. Tap the destination on Home to review a fixed Algiers trip for 330 DZD. Confirming it adds a temporary ride. Use the sign-out icon to leave the demo. Reopen the same demo after a reload to restore its active trip. Completed and cancelled demo history clears on reload. Neither demo creates a Clerk account or writes to PostgreSQL.
 
 For an isolated local web export only, set EXPO_PUBLIC_PASSENGER_PREVIEW=1 during export to include the demo selector. Leave it unset for releases. The preview uses simulated booking data. Web maps use an OpenStreetMap embed and native maps use the device map component. Provider labels can differ from the app language.
+
+## Try ride status and cancellation
+
+1. Run `npm run db:up` to migrate local PostgreSQL and `npm run iphone` to start Expo Go.
+2. Confirm a ride. Home shows the current status. Under **Driver simulation**, choose **Next step** to accept within two minutes. Continue to arrival, pickup and completion. Payment stays due at drop-off.
+3. Reload after acceptance and reopen the same account. A signed-in rider resumes from PostgreSQL. Demo accounts restore only their own local active ride.
+4. On another trip choose **Cancel ride** and a reason before pickup. The trip appears in history with no cash due. To test an unanswered request, wait two minutes or use **No driver available** for an immediate refusal.
+
+Server-side simulator actions require a development server and a loopback database. The isolated web preview simulates locally. Production riders can cancel their own trip before pickup. No driver dispatch service is connected yet. The server expires unanswered requests on ride API activity. The active view polls every six seconds while focused and checks again on foregrounding.
 
 ## Cash booking checks
 

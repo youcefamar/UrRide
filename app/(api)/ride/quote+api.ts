@@ -15,11 +15,12 @@ export async function POST(request: Request) {
   if (!inAlgeria(pickup) || !inAlgeria(destination))
     return Response.json({ error: "OUTSIDE_DZ" }, { status: 400 });
   const sql = getSql();
+  await sql`SELECT expire_requests()`;
   const data =
     await sql`SELECT id, first_name,last_name,profile_image_url,car_image_url,car_seats,rating
-    FROM drivers WHERE is_available ORDER BY id LIMIT 6`;
+    FROM drivers WHERE is_available AND NOT EXISTS (SELECT 1 FROM rides WHERE driver_id=drivers.id AND ride_status IN ('requested','accepted','arriving','arrived','inProgress')) ORDER BY id LIMIT 6`;
   if (!data.length)
-    return Response.json({ error: "No drivers" }, { status: 422 });
+    return Response.json({ error: "NO_DRIVERS" }, { status: 404 });
   const drivers = generateMarkersFromData({
     data,
     userLatitude: pickup.latitude,

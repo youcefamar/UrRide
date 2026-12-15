@@ -1,3 +1,5 @@
+import { tripLabel, isActive } from "@/lib/trip";
+import { Link } from "expo-router";
 import { useDemo } from "@/lib/demo";
 import { Image, View } from "react-native";
 import { Text } from "./Text";
@@ -7,6 +9,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function RideCard({ ride }: { ride: Ride }) {
   const t = useT();
+  const label = tripLabel(ride.ride_status, ride.cancellation_reason);
+  const cancelled = ride.ride_status === "cancelled";
   const demo = useDemo((s) => s.account);
   const key = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
   return (
@@ -19,7 +23,11 @@ export default function RideCard({ ride }: { ride: Ride }) {
           {t.dateLabel(ride.created_at)}
         </Text>
         <Text className="font-JakartaBold text-base text-emerald-700 dark:text-emerald-300">
-          {ride.fare_dzd == null ? t.previous : t.price(ride.fare_dzd)}
+          {cancelled
+            ? t.noCash
+            : ride.fare_dzd == null
+              ? t.previous
+              : t.price(ride.fare_dzd)}
         </Text>
       </View>
       <View className="flex-row gap-3 items-center">
@@ -56,18 +64,28 @@ export default function RideCard({ ride }: { ride: Ride }) {
         <Text className="text-sm dark:text-white mt-1">
           {t.duration(ride.ride_time)} · {t.seats(ride.driver?.car_seats)}
         </Text>
-        {ride.ride_status === "requested" && (
+        {label && (
           <Text className="font-JakartaBold dark:text-white mt-2">
-            {t.requested}
+            {cancelled ? t.cancelled + " · " : ""}
+            {t[label]}
           </Text>
         )}
-        <Text className="text-emerald-700 dark:text-emerald-300 font-JakartaSemiBold">
-          {ride.payment_method === "cash"
-            ? ride.payment_status === "due"
-              ? t.cashDue
-              : t.cashPaid
-            : t.previous}
-        </Text>
+        {isActive(ride.ride_status) && (
+          <Link href="/(root)/(tabs)/home" className="my-3">
+            <Text className="text-emerald-700 dark:text-emerald-300 font-JakartaBold">
+              {t.trackRide}
+            </Text>
+          </Link>
+        )}
+        {!cancelled && (
+          <Text className="text-emerald-700 dark:text-emerald-300 font-JakartaSemiBold">
+            {ride.payment_method === "cash"
+              ? ride.payment_status === "due"
+                ? t.cashDue
+                : t.cashPaid
+              : t.previous}
+          </Text>
+        )}
       </View>
     </View>
   );

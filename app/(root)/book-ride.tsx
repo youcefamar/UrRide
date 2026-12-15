@@ -1,5 +1,4 @@
 import { Text } from "@/components/Text";
-import { useDemo } from "@/lib/demo";
 import { Redirect, router } from "expo-router";
 import { useRef, useState } from "react";
 import { View } from "react-native";
@@ -15,7 +14,6 @@ import { useT, notify } from "@/lib/language";
 
 export default function BookRide() {
   const t = useT();
-  const demo = useDemo((s) => s.account);
   const { userAddress, destinationAddress } = useLocationStore();
   const { drivers, selectedDriver } = useDriverStore();
   const driver = drivers.find((d) => d.id === selectedDriver);
@@ -39,13 +37,13 @@ export default function BookRide() {
         body: JSON.stringify({ quoteId, requestId, driverId }),
       });
       router.dismissTo("/(root)/(tabs)/home");
-      notify(
-        demo ? t.demoBooked : t.requested,
-        demo ? t.demoHint : t.instructions(amount),
-      );
+
       return;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) setExpired(true);
+      if (error instanceof ApiError && error.code === "ACTIVE_RIDE")
+        router.dismissTo("/(root)/(tabs)/home");
+      else if (error instanceof ApiError && error.status === 409)
+        setExpired(true);
       else notify(t.failed);
 
       pending.current = false;

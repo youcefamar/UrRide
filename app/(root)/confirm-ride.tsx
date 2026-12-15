@@ -29,6 +29,7 @@ export default function ConfirmRide() {
     destinationLongitude,
   } = useLocationStore();
   const fetchAPI = useApi();
+  const [none, setNone] = useState(false);
   const [outside, setOutside] = useState(false);
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -40,6 +41,7 @@ export default function ConfirmRide() {
     clearSelectedDriver();
     setLoading(true);
     setOutside(false);
+    setNone(false);
 
     async function loadFares() {
       if (
@@ -76,7 +78,10 @@ export default function ConfirmRide() {
       .catch((error) => {
         if (!signal.aborted)
           setOutside(error instanceof ApiError && error.status === 400);
-        if (!signal.aborted) setDrivers([]);
+        if (!signal.aborted) {
+          setNone(error instanceof ApiError && error.status === 404);
+          setDrivers([]);
+        }
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -108,10 +113,10 @@ export default function ConfirmRide() {
       ) : !drivers.length ? (
         <View className="mt-6 mx-4">
           <Text className="font-JakartaBold text-xl dark:text-white">
-            {t.unavailable}
+            {none ? t.noDriver : t.unavailable}
           </Text>
           <Text className="my-4 dark:text-night-muted">
-            {outside ? t.outside : t.retryHint}
+            {none ? t.tryLater : outside ? t.outside : t.retryHint}
           </Text>
           <CustomButton title={t.retry} onPress={() => retry((n) => n + 1)} />
         </View>

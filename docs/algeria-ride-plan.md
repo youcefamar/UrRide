@@ -87,9 +87,15 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 ### 3. Track ride status and cancellation
 
-- [ ] Implement server-controlled transitions from requested → accepted → arriving → arrived → in progress → completed. Allow cancellation before pickup and show the reason. Handle no driver available and request timeouts.
-- [ ] Keep ride status separate from cash collection. Cancelled rides have no cash due. Completion alone does not mark cash collected.
-- [ ] Add a development-only driver simulator to advance a ride. Resume the active trip on restart or reconnect. Prevent a second active booking.
+- [x] Implement server-controlled transitions from requested → accepted → arriving → arrived → in progress → completed. Allow cancellation before pickup and show the reason. Handle no driver available and request timeouts.
+- [x] Keep ride status separate from cash collection. Cancelled rides have no cash due. Completion alone does not mark cash collected.
+- [x] Add a development-only driver simulator to advance a ride. Resume the active trip on restart or reconnect. Prevent a second active booking.
+
+**Implementation** — Home shows the active ride and its locked fare. The local simulator advances one stage per tap. Unanswered requests expire after two minutes. PostgreSQL applies timeouts and driver unavailability on the next ride API call. The app refreshes every six seconds during an active ride and after a failed refresh. Cancellation is allowed through arrival, up to the point where the trip starts.
+
+**Checked** — The production-mode web preview covered the Arabic, French and English flows at 375 and 1280 pixels. A returning rider booked, restored an accepted ride after reload, cancelled, booked again and completed a trip with cash still due. Local PostgreSQL tests covered concurrent attempts, retries, timeouts, an offline driver, ownership, skipped stages, production restrictions and cancellation after pickup.
+
+**Device check pending** — Verify a cold start and reconnect on the iPhone. Driver movement belongs to Phase 4. The production service still needs a real driver integration.
 
 **Pass when** a simulated ride can finish or cancel, survives an app restart and rejects invalid transitions or changes by another rider.
 

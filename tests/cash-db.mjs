@@ -158,4 +158,68 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
     409,
   );
   assert.equal((await create(req(body))).status, 200);
+
+  const { POST: status } = await import("../app/(api)/ride/status+api.ts");
+  let rideId = rides[0].ride_id;
+  const update = (expected, next, reason, user) =>
+    status(req({ rideId, expected, next, reason }, user));
+  async function book(user = "rider") {
+    const result = await (await quote(req(route, user))).json();
+    const { id: driverId, requestId, quoteId } = result.data[0];
+    return create(req({ driverId, requestId, quoteId }, user));
+  }
+  assert.equal((await book()).status, 409);
+  process.env.DATABASE_URL = "postgresql://127.0.0.1:5433/uber";
+  process.env.NODE_ENV = "production";
+  assert.equal((await update("requested", "accepted")).status, 409);
+  assert.equal(
+    (await update("requested", "cancelled", "plansChanged", "other")).status,
+    404,
+  );
+  assert.equal((await update("requested", "cancelled", "fake")).status, 409);
+  process.env.NODE_ENV = "development";
+  assert.equal((await update("requested", "completed")).status, 409);
+  const race = await Promise.all([
+    update("requested", "accepted"),
+    update("requested", "accepted"),
+  ]);
+  assert.deepEqual(race.map((x) => x.status).sort(), [200, 409]);
+  assert.equal((await update("accepted", "arriving")).status, 200);
+  assert.equal((await update("arriving", "arrived")).status, 200);
+  const restored = await (await history(req({}), { id: "rider" })).json();
+  assert.equal(restored.data[0].ride_status, "arrived");
+  assert.equal((await update("arrived", "inProgress")).status, 200);
+  assert.equal(
+    (await update("inProgress", "cancelled", "waitTooLong")).status,
+    409,
+  );
+  const completed = await (await update("inProgress", "completed")).json();
+  assert.equal(completed.data.payment_status, "due");
+  assert.equal((await update("completed", "accepted")).status, 409);
+  const concurrent = await Promise.all([book(), book()]);
+  assert.deepEqual(concurrent.map((r) => r.status).sort(), [201, 409]);
+  rideId = (await concurrent.find((r) => r.status === 201).json()).data.ride_id;
+  assert.equal((await update("requested", "accepted")).status, 200);
+  const cancelled = await (
+    await update("accepted", "cancelled", "plansChanged")
+  ).json();
+  assert.equal(cancelled.data.payment_status, "void");
+  assert.equal(cancelled.data.cancellation_reason, "plansChanged");
+  rideId = (await (await book()).json()).data.ride_id;
+  assert.equal(
+    (await update("requested", "cancelled", "noDriver")).status,
+    200,
+  );
+  rideId = (await (await book()).json()).data.ride_id;
+  await sql`UPDATE rides SET created_at=now()-interval '3 minutes' WHERE ride_id=${rideId}`;
+  assert.equal((await update("requested", "accepted")).status, 409);
+  const [expired] = await sql`SELECT * FROM rides WHERE ride_id=${rideId}`;
+  assert.equal(expired.cancellation_reason, "timeout");
+  assert.equal(expired.payment_status, "void");
+  rideId = (await (await book()).json()).data.ride_id;
+  await sql`UPDATE drivers SET is_available=false`;
+  assert.equal((await quote(req(route))).status, 404);
+  const [unavailable] = await sql`SELECT * FROM rides WHERE ride_id=${rideId}`;
+  assert.equal(unavailable.cancellation_reason, "noDriver");
+  assert.equal(unavailable.payment_status, "void");
 });

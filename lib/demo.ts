@@ -1,3 +1,6 @@
+import { Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { isActive, transition } from "./trip";
 import { useDriverStore, useLocationStore } from "@/store";
 import { create } from "zustand";
 import { useUser } from "@clerk/expo";
@@ -48,6 +51,14 @@ function sampleRide(): Ride {
     driver,
   };
 }
+async function saveDemo(account: Demo, rides: Ride[]) {
+  const key = "urride.trip." + account;
+  const active = rides.find((r) => isActive(r.ride_status));
+  const value = JSON.stringify(active ?? null);
+  if (Platform.OS === "web") localStorage.setItem(key, value);
+  else await SecureStore.setItemAsync(key, value);
+  if (useDemo.getState().account === account) useDemo.setState({ rides });
+}
 export const useDemo = create<{
   account: Demo | null;
   rides: Ride[];
@@ -55,11 +66,26 @@ export const useDemo = create<{
 }>((set) => ({
   account: null,
   rides: [],
-  select: (account) => {
+  select: async (account) => {
     if (!demosEnabled) return;
     useLocationStore.setState(useLocationStore.getInitialState());
     useDriverStore.setState(useDriverStore.getInitialState());
-    set({ account, rides: account === "regular" ? [sampleRide()] : [] });
+    const rides = account === "regular" ? [sampleRide()] : [];
+    if (account) {
+      try {
+        const key = "urride.trip." + account;
+        const saved =
+          Platform.OS === "web"
+            ? localStorage.getItem(key)
+            : await SecureStore.getItemAsync(key);
+        const active = saved && JSON.parse(saved);
+        if (active && isActive(active.ride_status) && active.driver)
+          rides.unshift(active);
+      } catch {
+        console.warn("Could not restore demo ride");
+      }
+    }
+    set({ account, rides });
   },
 }));
 export function usePassenger() {
@@ -80,9 +106,28 @@ export function usePassenger() {
   };
 }
 
-export function demoApi(path: string, options?: RequestInit) {
-  const { account, rides } = useDemo.getState();
+export async function demoApi(path: string, options?: RequestInit) {
+  let { account, rides } = useDemo.getState();
   if (!demosEnabled || !account) throw Error("Demo inactive");
+  if (
+    rides.some(
+      (r) =>
+        r.ride_status === "requested" &&
+        Date.now() - Date.parse(r.created_at) >= 120000,
+    )
+  ) {
+    rides = rides.map((r) =>
+      r.ride_status === "requested"
+        ? {
+            ...r,
+            ride_status: "cancelled",
+            payment_status: "void",
+            cancellation_reason: "timeout",
+          }
+        : r,
+    );
+    await saveDemo(account, rides);
+  }
   if (path === "/(api)/driver") return { data: [driver] };
   if (path === "/(api)/ride/demo-" + account) return { data: rides };
   const body = JSON.parse(String(options?.body || "{}"));
@@ -101,15 +146,27 @@ export function demoApi(path: string, options?: RequestInit) {
         },
       ],
     };
+  if (path === "/(api)/ride/status") {
+    const ride = rides.find((r) => r.ride_id === body.rideId);
+    const change = ride && transition(ride.ride_status, body, true);
+    if (!ride || !change) throw Error("STATE_CONFLICT");
+    const updated = { ...ride, ...change };
+    await saveDemo(
+      account,
+      rides.map((r) => (r === ride ? updated : r)),
+    );
+    return { data: updated };
+  }
   if (path === "/(api)/ride/create" && body.quoteId === "demo-trip") {
+    if (rides.some((r) => isActive(r.ride_status))) throw Error("ACTIVE_RIDE");
     const ride = {
       ...sampleRide(),
-      ride_id: rides.length + 2,
+      ride_id: Date.now(),
       created_at: new Date().toISOString(),
       ride_status: "requested",
       payment_status: "due",
     };
-    useDemo.setState({ rides: [ride, ...rides] });
+    await saveDemo(account, [ride, ...rides]);
     return { data: ride };
   }
   throw Error("Unknown demo action");

@@ -1,3 +1,4 @@
+import { watchTrips } from "@/lib/trip";
 import { Text } from "@/components/Text";
 import { usePassenger } from "@/lib/demo";
 import { useT } from "@/lib/language";
@@ -19,7 +20,7 @@ const Rides = () => {
     loading,
     error,
     refetch,
-  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
+  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null, watchTrips);
 
   return (
     <SafeAreaView className="flex-1 bg-white dark:bg-night-page">

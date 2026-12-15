@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   }
 
   const sql = getSql();
+  await sql`SELECT expire_requests()`;
   // One atomic insert. Unique indexes protect both the quote and the retry key.
   const [ride] = await sql`INSERT INTO rides (
     origin_address,destination_address,origin_latitude,origin_longitude,
@@ -43,6 +44,9 @@ export async function POST(request: Request) {
     await sql`SELECT ride_id,fare_dzd,payment_method,payment_status,ride_status
     FROM rides WHERE user_id=${user} AND request_id=${requestId} AND quote_id=${quoteId} AND driver_id=${driverId}`;
   if (existing) return Response.json({ data: existing });
+  const [active] =
+    await sql`SELECT ride_id FROM rides WHERE user_id=${user} AND ride_status IN ('requested','accepted','arriving','arrived','inProgress')`;
+  if (active) return Response.json({ error: "ACTIVE_RIDE" }, { status: 409 });
   return Response.json(
     { error: "Quote or driver no longer available" },
     { status: 409 },

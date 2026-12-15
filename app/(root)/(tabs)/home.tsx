@@ -1,3 +1,5 @@
+import ActiveRide from "@/components/ActiveRide";
+import { isActive, watchTrips, tripLabel } from "@/lib/trip";
 import { Text } from "@/components/Text";
 import { places, useDemo, usePassenger } from "@/lib/demo";
 import { useT, messages, useLanguage } from "@/lib/language";
@@ -64,7 +66,11 @@ const Home = () => {
     loading,
     error,
     refetch,
-  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
+  } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null, watchTrips);
+  const active = recentRides?.find((r) => isActive(r.ride_status));
+  const latest = recentRides?.[0];
+  const terminal =
+    latest && tripLabel(latest.ride_status, latest.cancellation_reason);
 
   useEffect(() => {
     if (demo) {
@@ -111,7 +117,7 @@ const Home = () => {
   return (
     <SafeAreaView className="flex-1 bg-general-500 dark:bg-night-page">
       <FlatList
-        data={recentRides?.slice(0, 5)}
+        data={recentRides?.filter((r) => r !== active).slice(0, 5)}
         renderItem={({ item }) => <RideCard ride={item} />}
         keyExtractor={(item, index) =>
           (item as any)?.ride_id?.toString() ?? index.toString()
@@ -123,25 +129,27 @@ const Home = () => {
         contentContainerStyle={{
           paddingBottom: 100,
         }}
-        ListEmptyComponent={() => (
-          <View className="flex flex-col items-center justify-center">
-            {!loading ? (
-              <>
-                <Image
-                  source={images.noResult}
-                  style={{ width: 100, height: 100 }}
-                  alt={t.empty}
-                  resizeMode="contain"
-                />
-                <Text className="text-sm dark:text-white">
-                  {error ? t.historyError : t.empty}
-                </Text>
-              </>
-            ) : (
-              <ActivityIndicator size="small" color="#0BA762" />
-            )}
-          </View>
-        )}
+        ListEmptyComponent={() =>
+          active ? null : (
+            <View className="flex flex-col items-center justify-center">
+              {!loading ? (
+                <>
+                  <Image
+                    source={images.noResult}
+                    style={{ width: 100, height: 100 }}
+                    alt={t.empty}
+                    resizeMode="contain"
+                  />
+                  <Text className="text-sm dark:text-white">
+                    {error ? t.historyError : t.empty}
+                  </Text>
+                </>
+              ) : (
+                <ActivityIndicator size="small" color="#0BA762" />
+              )}
+            </View>
+          )
+        }
         ListHeaderComponent={
           <>
             <View className="flex flex-row items-center justify-between my-5">
@@ -171,69 +179,100 @@ const Home = () => {
                 {t.demoHint}
               </Text>
             )}
-            <GoogleTextInput
-              icon={icons.search}
-              containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"
-              handlePress={handleDestinationPress}
-            />
-
-            <>
-              <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
-                {t.location}
-              </Text>
-              <View
-                className="rounded-[28px] p-1 bg-white dark:bg-night-surface"
-                style={{
-                  borderWidth: 1.5,
-                  borderColor: night ? "#398575" : "#86D4B5",
-                  shadowColor: "#08684D",
-                  shadowOffset: { width: 0, height: 5 },
-                  shadowOpacity: 0.14,
-                  shadowRadius: 10,
-                  elevation: 4,
-                }}
-              >
-                <View className="h-[288px] rounded-[22px] overflow-hidden justify-center bg-emerald-50 dark:bg-night-field">
-                  {locationError ? (
-                    <Text className="text-center px-8 dark:text-white">
-                      {locationError && t[locationError]}
+            {active ? (
+              <ActiveRide
+                key={active.ride_id}
+                ride={active}
+                refresh={refetch}
+                offline={!!error}
+              />
+            ) : (
+              <>
+                {latest &&
+                  terminal &&
+                  (latest.ride_status === "cancelled" ||
+                    (latest.ride_status === "completed" &&
+                      latest.payment_status === "due")) && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      className="font-JakartaBold mb-4 dark:text-white"
+                    >
+                      {latest.ride_status === "cancelled"
+                        ? [t.cancelled, t[terminal], t.noCash].join(" · ")
+                        : [
+                            t.completed,
+                            t.cashDue,
+                            t.price(latest.fare_dzd!),
+                          ].join(" · ")}
                     </Text>
-                  ) : (
-                    <Map mapRef={map} />
                   )}
-                  {!locationError &&
-                    userLatitude != null &&
-                    userLongitude != null && (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel={t.locate}
-                        className="absolute top-3 end-3 w-11 h-11 rounded-full items-center justify-center bg-white dark:bg-night-surface shadow-sm"
-                        onPress={() =>
-                          map.current?.animateToRegion(
-                            {
-                              latitude: userLatitude,
-                              longitude: userLongitude,
-                              latitudeDelta: 0.01,
-                              longitudeDelta: 0.01,
-                            },
-                            350,
-                          )
-                        }
-                      >
-                        <Ionicons
-                          name="locate"
-                          size={23}
-                          color={night ? "#69E6B0" : "#087B50"}
-                        />
-                      </TouchableOpacity>
-                    )}
-                </View>
-              </View>
-            </>
+                <GoogleTextInput
+                  icon={icons.search}
+                  containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"
+                  handlePress={handleDestinationPress}
+                />
 
-            <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
-              {t.recent}
-            </Text>
+                <>
+                  <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
+                    {t.location}
+                  </Text>
+                  <View
+                    className="rounded-[28px] p-1 bg-white dark:bg-night-surface"
+                    style={{
+                      borderWidth: 1.5,
+                      borderColor: night ? "#398575" : "#86D4B5",
+                      shadowColor: "#08684D",
+                      shadowOffset: { width: 0, height: 5 },
+                      shadowOpacity: 0.14,
+                      shadowRadius: 10,
+                      elevation: 4,
+                    }}
+                  >
+                    <View className="h-[288px] rounded-[22px] overflow-hidden justify-center bg-emerald-50 dark:bg-night-field">
+                      {locationError ? (
+                        <Text className="text-center px-8 dark:text-white">
+                          {locationError && t[locationError]}
+                        </Text>
+                      ) : (
+                        <Map mapRef={map} />
+                      )}
+                      {!locationError &&
+                        userLatitude != null &&
+                        userLongitude != null && (
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={t.locate}
+                            className="absolute top-3 end-3 w-11 h-11 rounded-full items-center justify-center bg-white dark:bg-night-surface shadow-sm"
+                            onPress={() =>
+                              map.current?.animateToRegion(
+                                {
+                                  latitude: userLatitude,
+                                  longitude: userLongitude,
+                                  latitudeDelta: 0.01,
+                                  longitudeDelta: 0.01,
+                                },
+                                350,
+                              )
+                            }
+                          >
+                            <Ionicons
+                              name="locate"
+                              size={23}
+                              color={night ? "#69E6B0" : "#087B50"}
+                            />
+                          </TouchableOpacity>
+                        )}
+                    </View>
+                  </View>
+                </>
+              </>
+            )}
+
+            {(!active || recentRides!.length > 1) && (
+              <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
+                {t.recent}
+              </Text>
+            )}
           </>
         }
       />

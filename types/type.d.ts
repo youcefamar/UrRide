@@ -50,6 +50,7 @@ declare interface Ride {
     fare_dzd: number | null;
     payment_method: "cash" | null;
     ride_status: string | null;
+    cancellation_reason?: string | null;
     payment_status: string;
     driver_id: number;
     user_email: string;

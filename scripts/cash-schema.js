@@ -22,4 +22,18 @@ module.exports = async function migrateCash(sql) {
     ADD COLUMN IF NOT EXISTS request_id uuid`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_one_quote ON rides(quote_id)`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_one_request ON rides(user_id,request_id)`;
+  await sql`ALTER TABLE rides ADD COLUMN IF NOT EXISTS cancellation_reason text,
+    ADD COLUMN IF NOT EXISTS cancelled_by text`;
+  await sql`CREATE OR REPLACE FUNCTION expire_requests() RETURNS void LANGUAGE sql AS $expire$
+    UPDATE rides SET ride_status='cancelled',payment_status='void',
+    cancellation_reason=CASE WHEN created_at<=now()-interval '2 minutes'
+      THEN 'timeout' ELSE 'noDriver' END,cancelled_by='system'
+    WHERE ride_status='requested' AND (created_at<=now()-interval '2 minutes' OR
+      EXISTS (SELECT 1 FROM drivers d WHERE d.id=rides.driver_id AND NOT d.is_available))
+  $expire$`;
+  await sql`SELECT expire_requests()`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_active_rider ON rides(user_id)
+    WHERE ride_status IN ('requested','accepted','arriving','arrived','inProgress')`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_active_driver ON rides(driver_id)
+    WHERE ride_status IN ('requested','accepted','arriving','arrived','inProgress')`;
 };

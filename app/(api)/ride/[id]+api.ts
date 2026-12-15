@@ -4,13 +4,15 @@ import { getSql } from "@/lib/database";
 export async function GET(request: Request, params: { id: string }) {
   const clerkId = await requireSession(request);
   if (typeof clerkId !== "string") return clerkId;
-    if (!params?.id)
-        return Response.json({error: "Missing required fields"}, {status: 400});
+  if (!params?.id)
+    return Response.json({ error: "Missing required fields" }, { status: 400 });
 
-    if (params.id !== clerkId) return Response.json({error: "Forbidden"}, {status: 403});
-    try {
-        const sql = getSql();
-        const response = await sql`
+  if (params.id !== clerkId)
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  try {
+    const sql = getSql();
+    await sql`SELECT expire_requests()`;
+    const response = await sql`
         SELECT
             rides.ride_id,
             rides.origin_address,
@@ -22,7 +24,7 @@ export async function GET(request: Request, params: { id: string }) {
             rides.ride_time,
             rides.fare_dzd,
             rides.payment_method,
-            rides.ride_status,
+            rides.ride_status,rides.cancellation_reason,
             rides.payment_status,
             rides.created_at,
             json_build_object(
@@ -44,9 +46,12 @@ export async function GET(request: Request, params: { id: string }) {
             rides.created_at DESC;
         `;
 
-        return Response.json({data: response});
-    } catch (error) {
-        console.error("Error fetching recent rides:", error);
-        return Response.json({error: "Internal Server Error"}, {status: 500});
-    }
+    return Response.json(
+      { data: response },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("Error fetching recent rides:", error);
+    return Response.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }
