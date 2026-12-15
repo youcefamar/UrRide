@@ -114,8 +114,14 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 ### 5. Finish cash collection, receipts and ratings
 
-- [ ] At drop-off show the locked DZD total. Record collection once, with the confirming driver and timestamp. Use the simulated driver for development only. Keep uncollected trips visibly due.
-- [ ] Refresh Home and ride history automatically. Add a receipt with route, date, driver, fare and cash status. Allow one rider rating per completed trip.
+- [x] At drop-off show the locked DZD total. Record collection once, with the confirming driver and timestamp. Use the simulated driver for development only. Keep uncollected trips visibly due.
+- [x] Refresh Home and ride history automatically. Add a receipt with route, date, driver, fare and cash status. Allow one rider rating per completed trip.
+
+**Implementation** — A completed ride shows the locked DZD total and remains due until confirmation. The local simulator records the assigned driver and first collection time. A rider can submit one rating from one to five stars before or after collection. Each demo stores up to five recent receipts locally. See [testing instructions](repository-setup.md#confirm-cash-and-rate-a-ride).
+
+**Checked** — TypeScript, ride API, localization and Docker PostgreSQL tests passed. Tests covered simultaneous confirmations and ratings, rejected changes by other riders, cancelled rides and disabled production simulation. The production-mode web preview restored a paid receipt and its rating in Arabic, French and English at 375 and 1280 pixels and in Arabic night mode at 360 pixels. iOS, Android and web release exports passed.
+
+**Device check pending** — Verify the receipt on a physical iPhone. Production cash confirmation requires the authenticated driver flow in Phase 6.
 
 **Pass when** a completed ride stays due until cash is confirmed, repeated confirmation is harmless and a cancelled ride never shows a paid receipt.
 

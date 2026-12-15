@@ -1,9 +1,13 @@
 process.env.NODE_ENV ||= "development";
 require("@expo/env").loadProjectEnv(process.cwd());
 const { getSql } = require("../lib/database");
-if (process.argv.includes("--local") &&
-    new URL(process.env.DATABASE_URL).host !== "127.0.0.1:5433") {
-  throw new Error("Expected the Docker database on 127.0.0.1:5433. Check .env.local.");
+if (
+  process.argv.includes("--local") &&
+  new URL(process.env.DATABASE_URL).host !== "127.0.0.1:5433"
+) {
+  throw new Error(
+    "Expected the Docker database on 127.0.0.1:5433. Check .env.local.",
+  );
 }
 const sql = getSql();
 
@@ -15,7 +19,6 @@ async function runMigrations() {
     console.log("Checking and updating 'rides' table columns...");
     await sql`
       ALTER TABLE rides 
-      ADD COLUMN IF NOT EXISTS user_rating_for_driver INTEGER,
       ADD COLUMN IF NOT EXISTS user_rating_for_app INTEGER,
       ADD COLUMN IF NOT EXISTS cancelled_by TEXT,
       ADD COLUMN IF NOT EXISTS cancellation_reason TEXT,
@@ -40,7 +43,9 @@ async function runMigrations() {
     `;
     console.log("✅ 'demand_forecasts' table created / verified.");
 
-    console.log("🎉 All migrations applied successfully! The database is now ready for AI features.");
+    console.log(
+      "🎉 All migrations applied successfully! The database is now ready for AI features.",
+    );
   } catch (error) {
     console.error("❌ Migration failed:", error);
     process.exit(1);

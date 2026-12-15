@@ -1,3 +1,4 @@
+import { hasReceipt, validRating } from "./receipt";
 import roads from "./algiers-demo.json";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
@@ -55,7 +56,20 @@ function sampleRide(): Ride {
 async function saveDemo(account: Demo, rides: Ride[]) {
   const key = "urride.trip." + account;
   const active = rides.find((r) => isActive(r.ride_status));
-  const value = JSON.stringify(active ?? null);
+  // The route and driver are fixed in the passenger demo. Store only changing fields.
+  const receipts = rides
+    .filter((r) => r.ride_id !== 1 && hasReceipt(r))
+    .slice(0, 5)
+    .map((r) => ({
+      id: r.ride_id,
+      collected: r.cash_collected_at,
+      rating: r.user_rating_for_driver,
+    }));
+  const value = JSON.stringify({
+    active,
+    receipts,
+    sampleRating: rides.find((r) => r.ride_id === 1)?.user_rating_for_driver,
+  });
   if (Platform.OS === "web") localStorage.setItem(key, value);
   else await SecureStore.setItemAsync(key, value);
   if (useDemo.getState().account === account) useDemo.setState({ rides });
@@ -79,7 +93,22 @@ export const useDemo = create<{
           Platform.OS === "web"
             ? localStorage.getItem(key)
             : await SecureStore.getItemAsync(key);
-        const active = saved && JSON.parse(saved);
+        const snapshot = saved && JSON.parse(saved);
+        // Phase 4 stored the active ride directly.
+        const active = snapshot?.active ?? snapshot;
+        if (rides[0] && validRating(snapshot?.sampleRating))
+          rides[0].user_rating_for_driver = snapshot.sampleRating;
+        for (const entry of [...(snapshot?.receipts ?? [])].reverse()) {
+          rides.unshift({
+            ...sampleRide(),
+            ride_id: entry.id,
+            created_at: new Date(entry.id).toISOString(),
+            payment_status: entry.collected ? "paid" : "due",
+            cash_collected_at: entry.collected,
+            cash_collected_by: entry.collected ? driver.id : null,
+            user_rating_for_driver: entry.rating,
+          });
+        }
         if (active && isActive(active.ride_status) && active.driver)
           rides.unshift(active);
       } catch {
@@ -130,22 +159,49 @@ export async function demoApi(path: string, options?: RequestInit) {
     await saveDemo(account, rides);
   }
   if (path === "/(api)/driver") return { data: [driver] };
-  if (path === "/(api)/ride/demo-" + account)
+  const [endpoint, query] = path.split("?");
+  const filter = new URLSearchParams(query).get("rideId");
+  if (endpoint === "/(api)/ride/demo-" + account)
     return {
-      data: rides.map((r) => {
-        if (!r.demoLegStart || !isActive(r.ride_status)) return r;
-        const trip = r.ride_status === "inProgress";
-        return {
-          ...r,
-          simulation: {
-            elapsed: (Date.now() - r.demoLegStart) / 1000,
-            line: roads[trip ? 1 : 0],
-            seconds: trip ? 900 : 240,
-          },
-        };
-      }),
+      data: rides
+        .filter((r) => filter === null || r.ride_id === Number(filter))
+        .map((r) => {
+          if (!r.demoLegStart || !isActive(r.ride_status)) return r;
+          const trip = r.ride_status === "inProgress";
+          return {
+            ...r,
+            simulation: {
+              elapsed: (Date.now() - r.demoLegStart) / 1000,
+              line: roads[trip ? 1 : 0],
+              seconds: trip ? 900 : 240,
+            },
+          };
+        }),
     };
   const body = JSON.parse(String(options?.body || "{}"));
+  if (path === "/(api)/ride/receipt") {
+    const ride = rides.find((r) => r.ride_id === body.rideId);
+    if (!ride || !hasReceipt(ride)) throw Error("NO_RECEIPT");
+    const updated = { ...ride };
+    if (body.action === "collect") {
+      if (ride.payment_status === "paid") return { data: ride };
+      updated.payment_status = "paid";
+      updated.cash_collected_at = new Date().toISOString();
+      updated.cash_collected_by = ride.driver_id;
+    } else if (body.action === "rate" && validRating(body.rating)) {
+      if (
+        ride.user_rating_for_driver != null &&
+        ride.user_rating_for_driver !== body.rating
+      )
+        throw Error("RECEIPT_CONFLICT");
+      updated.user_rating_for_driver = body.rating;
+    } else throw Error("INVALID_RECEIPT_ACTION");
+    await saveDemo(
+      account,
+      rides.map((r) => (r === ride ? updated : r)),
+    );
+    return { data: updated };
+  }
   if (path === "/(api)/ride/quote")
     return {
       data: [

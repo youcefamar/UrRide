@@ -53,6 +53,10 @@ declare interface Ride {
     simulation?: { elapsed: number; line: string | string[] | null; seconds: number | null } | null;
     demoLegStart?: number;
     cancellation_reason?: string | null;
+    simulator_enabled?: boolean;
+    cash_collected_by?: number | null;
+    cash_collected_at?: string | null;
+    user_rating_for_driver?: number | null;
     payment_status: string;
     driver_id: number;
     user_email: string;

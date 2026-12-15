@@ -1,3 +1,4 @@
+import ReceiptLink from "./ReceiptLink";
 import { tripLabel, isActive } from "@/lib/trip";
 import { Link } from "expo-router";
 import { useDemo } from "@/lib/demo";
@@ -78,7 +79,13 @@ export default function RideCard({ ride }: { ride: Ride }) {
           </Link>
         )}
         {!cancelled && (
-          <Text className="text-emerald-700 dark:text-emerald-300 font-JakartaSemiBold">
+          <Text
+            className={
+              ride.payment_status === "due"
+                ? "text-amber-800 dark:text-amber-300 font-JakartaSemiBold"
+                : "text-emerald-700 dark:text-emerald-300 font-JakartaSemiBold"
+            }
+          >
             {ride.payment_method === "cash"
               ? ride.payment_status === "due"
                 ? t.cashDue
@@ -86,6 +93,7 @@ export default function RideCard({ ride }: { ride: Ride }) {
               : t.previous}
           </Text>
         )}
+        <ReceiptLink ride={ride} />
       </View>
     </View>
   );

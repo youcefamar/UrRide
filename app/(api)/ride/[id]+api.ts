@@ -1,3 +1,4 @@
+import { localDriverSimulator } from "@/lib/simulator.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
@@ -9,12 +10,19 @@ export async function GET(request: Request, params: { id: string }) {
 
   if (params.id !== clerkId)
     return Response.json({ error: "Forbidden" }, { status: 403 });
+  const filter = new URL(request.url).searchParams.get("rideId");
+  const rideId = filter === null ? null : Number(filter);
+  if (
+    rideId !== null &&
+    (!Number.isInteger(rideId) || rideId < 1 || rideId > 2147483647)
+  )
+    return Response.json({ error: "INVALID_RIDE" }, { status: 400 });
   try {
     const sql = getSql();
     await sql`SELECT expire_requests()`;
     const response = await sql`
         SELECT
-            rides.ride_id,rides.driver_id,
+            rides.ride_id,rides.driver_id, ${localDriverSimulator()}::boolean AS simulator_enabled,
             CASE WHEN rides.ride_status IN ('accepted','arriving','arrived','inProgress')
                 AND rides.simulated_leg_start IS NOT NULL THEN
               json_build_object(
@@ -34,7 +42,7 @@ export async function GET(request: Request, params: { id: string }) {
             rides.fare_dzd,
             rides.payment_method,
             rides.ride_status,rides.cancellation_reason,
-            rides.payment_status,
+            rides.payment_status,rides.cash_collected_at,rides.cash_collected_by,rides.user_rating_for_driver,
             rides.created_at,
             json_build_object(
                 'driver_id', drivers.id,
@@ -52,6 +60,7 @@ export async function GET(request: Request, params: { id: string }) {
             drivers ON rides.driver_id = drivers.id
         WHERE 
             rides.user_id = ${clerkId}
+            AND (${rideId}::integer IS NULL OR rides.ride_id=${rideId}::integer)
         ORDER BY 
             rides.created_at DESC;
         `;

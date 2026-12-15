@@ -124,20 +124,26 @@ test("signed sessions, identity binding and invalid fares", async (t) => {
   }
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (specifier === "@/lib/session.server")
-        return next(
-          new URL("../lib/session.server.ts", import.meta.url).href,
-          context,
-        );
       if (specifier === "@/lib/database")
         return next(
           "data:text/javascript,export function getSql(){throw Error('unexpected database access')}",
+          context,
+        );
+      if (specifier.startsWith("@/lib/"))
+        return next(
+          new URL("../" + specifier.slice(2) + ".ts", import.meta.url).href,
           context,
         );
       return next(specifier, context);
     },
   });
   t.after(() => hooks.deregister());
+  const receipt = await import("../app/(api)/ride/receipt+api.ts");
+  const anonymous = new Request("http://localhost/ride/receipt", {
+    method: "POST",
+    body: JSON.stringify({ rideId: 1, action: "rate", rating: 5 }),
+  });
+  assert.equal((await receipt.POST(anonymous)).status, 401);
   const history = await import("../app/(api)/ride/[id]+api.ts");
   const create = await import("../app/(api)/ride/create+api.ts");
   assert.equal(
@@ -198,4 +204,30 @@ test("tracking resumes from the leg clock and refuses stale samples", () => {
   assert.equal(playback("inProgress", 50, 900, 18001), null);
   assert.equal(playback("accepted", 0, 0, 0), null);
   assert.equal(clockText(240), "04:00");
+});
+
+import { hasReceipt } from "../lib/receipt.ts";
+import { watchTrips } from "../lib/trip.ts";
+
+test("only completed DZD cash rides have receipts and due receipts refresh", () => {
+  const ride = {
+    ride_status: "completed",
+    fare_dzd: 330,
+    payment_method: "cash",
+    payment_status: "due",
+  };
+  assert.ok(hasReceipt(ride));
+  assert.ok(watchTrips([ride]));
+  const paid = { ...ride, payment_status: "paid" };
+  assert.ok(hasReceipt(paid));
+  assert.equal(watchTrips([paid]), false);
+  for (const patch of [
+    { ride_status: "cancelled" },
+    { ride_status: "inProgress" },
+    { payment_status: "void" },
+    { fare_dzd: null },
+    { payment_method: null },
+  ]) {
+    assert.equal(hasReceipt({ ...paid, ...patch }), false);
+  }
 });

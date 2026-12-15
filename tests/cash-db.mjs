@@ -169,6 +169,13 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
 
   const { POST: status } = await import("../app/(api)/ride/status+api.ts");
   let rideId = rides[0].ride_id;
+  const { POST: receipt } = await import("../app/(api)/ride/receipt+api.ts");
+  const collect = (user = "rider") =>
+    receipt(
+      req({ rideId, action: "collect", driverId: 888, fare_dzd: 1 }, user),
+    );
+  const rate = (rating, user = "rider") =>
+    receipt(req({ rideId, action: "rate", rating }, user));
   const update = (expected, next, reason, user) =>
     status(req({ rideId, expected, next, reason }, user));
   async function book(user = "rider") {
@@ -186,6 +193,8 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   );
   assert.equal((await update("requested", "cancelled", "fake")).status, 409);
   process.env.NODE_ENV = "development";
+  assert.equal((await collect()).status, 404);
+  assert.equal((await rate(5)).status, 404);
   assert.equal((await update("requested", "completed")).status, 409);
   const race = await Promise.all([
     update("requested", "accepted"),
@@ -213,6 +222,40 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
     null,
   );
   assert.equal((await update("completed", "accepted")).status, 409);
+  process.env.NODE_ENV = "production";
+  assert.equal((await collect()).status, 403);
+  assert.equal((await rate(5, "other")).status, 404);
+  for (const invalid of [0, 6, 3.5, "4", null])
+    assert.equal((await rate(invalid)).status, 400);
+  const votes = await Promise.all([rate(4), rate(5)]);
+  assert.deepEqual(votes.map((r) => r.status).sort(), [200, 409]);
+  const voted = (await votes.find((r) => r.ok).json()).data;
+  assert.equal(voted.payment_status, "due");
+  assert.equal((await rate(voted.user_rating_for_driver)).status, 200);
+  process.env.NODE_ENV = "development";
+  assert.equal((await collect("other")).status, 404);
+  const confirmations = await Promise.all([collect(), collect()]);
+  const entries = await Promise.all(
+    confirmations.map(async (r) => (await r.json()).data),
+  );
+  assert.deepEqual(entries[0], entries[1]);
+  assert.equal(entries[0].fare_dzd, 330);
+  assert.equal(entries[0].cash_collected_by, driverId);
+  assert.ok(Date.parse(entries[0].cash_collected_at));
+  assert.equal(entries[0].payment_status, "paid");
+  assert.deepEqual((await (await collect()).json()).data, entries[0]);
+  const filter = new Request("http://localhost/ride/rider?rideId=" + rideId, {
+    headers: { "test-user": "rider" },
+  });
+  const saved = (await (await history(filter, { id: "rider" })).json()).data;
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].simulator_enabled, true);
+  assert.equal((await history(filter, { id: "other" })).status, 403);
+  assert.equal(saved[0].cash_collected_at, entries[0].cash_collected_at);
+  assert.equal(saved[0].user_rating_for_driver, voted.user_rating_for_driver);
+  process.env.DATABASE_URL = "postgresql://remote.example.invalid/uber";
+  assert.equal((await collect()).status, 403);
+  process.env.DATABASE_URL = "postgresql://127.0.0.1:5433/uber";
   const concurrent = await Promise.all([book(), book()]);
   assert.deepEqual(concurrent.map((r) => r.status).sort(), [201, 409]);
   rideId = (await concurrent.find((r) => r.status === 201).json()).data.ride_id;
@@ -222,6 +265,8 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   ).json();
   assert.equal(cancelled.data.payment_status, "void");
   assert.equal(cancelled.data.cancellation_reason, "plansChanged");
+  assert.equal((await collect()).status, 404);
+  assert.equal((await rate(4)).status, 404);
   rideId = (await (await book()).json()).data.ride_id;
   assert.equal(
     (await update("requested", "cancelled", "noDriver")).status,

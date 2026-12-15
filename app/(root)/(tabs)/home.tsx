@@ -1,3 +1,4 @@
+import ReceiptLink from "@/components/ReceiptLink";
 import ActiveRide from "@/components/ActiveRide";
 import { isActive, watchTrips, tripLabel } from "@/lib/trip";
 import { Text } from "@/components/Text";
@@ -73,7 +74,12 @@ const Home = () => {
   const active = recentRides?.find((r) => isActive(r.ride_status));
   const stage = active?.ride_status;
   useEffect(() => {
-    if (stage === "inProgress" || stage === "accepted" || stage === "requested")
+    if (
+      !stage ||
+      stage === "inProgress" ||
+      stage === "accepted" ||
+      stage === "requested"
+    )
       list.current?.scrollToOffset({ offset: 0, animated: false });
   }, [stage]);
   const latest = recentRides?.[0];
@@ -206,24 +212,17 @@ const Home = () => {
               />
             ) : (
               <>
-                {latest &&
-                  terminal &&
-                  (latest.ride_status === "cancelled" ||
-                    (latest.ride_status === "completed" &&
-                      latest.payment_status === "due")) && (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      className="font-JakartaBold mb-4 dark:text-white"
-                    >
-                      {latest.ride_status === "cancelled"
-                        ? [t.cancelled, t[terminal], t.noCash].join(" · ")
-                        : [
-                            t.completed,
-                            t.cashDue,
-                            t.price(latest.fare_dzd!),
-                          ].join(" · ")}
-                    </Text>
-                  )}
+                {latest && terminal && latest.ride_status === "cancelled" && (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="font-JakartaBold mb-4 dark:text-white"
+                  >
+                    {[t.cancelled, t[terminal], t.noCash].join(" · ")}
+                  </Text>
+                )}
+                {latest && latest.payment_status === "due" && (
+                  <ReceiptLink ride={latest} summary />
+                )}
                 <GoogleTextInput
                   icon={icons.search}
                   containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"

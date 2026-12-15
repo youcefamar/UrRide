@@ -1,3 +1,4 @@
+import { localDriverSimulator } from "@/lib/simulator.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 import { transition } from "@/lib/trip";
@@ -13,12 +14,7 @@ export async function POST(request: Request) {
   const [ride] =
     await sql`SELECT ride_status FROM rides WHERE ride_id=${body.rideId} AND user_id=${user}`;
   if (!ride) return Response.json({ error: "NOT_FOUND" }, { status: 404 });
-  const simulate =
-    process.env.NODE_ENV === "development" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(
-      new URL(process.env.DATABASE_URL!).hostname,
-    );
-  const change = transition(ride.ride_status, body, simulate);
+  const change = transition(ride.ride_status, body, localDriverSimulator());
   if (change) {
     // Match the previous state so concurrent taps and stale clients cannot skip a stop.
     const [updated] =

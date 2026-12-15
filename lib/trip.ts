@@ -58,5 +58,11 @@ export function transition(
   };
 }
 
-export const watchTrips = (rides: { ride_status: string | null }[]) =>
-  rides.some((r) => isActive(r.ride_status));
+export const watchTrips = (
+  rides: { ride_status: string | null; payment_status?: string }[],
+) =>
+  rides.some(
+    (r) =>
+      isActive(r.ride_status) ||
+      (r.ride_status === "completed" && r.payment_status === "due"),
+  );
