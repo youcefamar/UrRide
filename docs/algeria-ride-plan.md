@@ -95,7 +95,7 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 **Checked** — The production-mode web preview covered the Arabic, French and English flows at 375 and 1280 pixels. A returning rider booked, restored an accepted ride after reload, cancelled, booked again and completed a trip with cash still due. Local PostgreSQL tests covered concurrent attempts, retries, timeouts, an offline driver, ownership, skipped stages, production restrictions and cancellation after pickup.
 
-**Device check pending** — Verify a cold start and reconnect on the iPhone. Driver movement belongs to Phase 4. The production service still needs a real driver integration.
+**Device check pending** — Verify a cold start and reconnect on the iPhone. Driver movement belongs to Phase 4. Phase 6 adds the driver integration.
 
 **Pass when** a simulated ride can finish or cancel, survives an app restart and rejects invalid transitions or changes by another rider.
 
@@ -125,18 +125,20 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 **Pass when** a completed ride stays due until cash is confirmed, repeated confirmation is harmless and a cancelled ride never shows a paid receipt.
 
-### 6. Prepare a real driver pilot
+### 6. Prepare a real driver pilot in Tlemcen
 
-- [ ] Replace simulated actions with authenticated driver accounts, availability, assignment, location updates and driver-only cash confirmation. Prevent two drivers from accepting the same request.
-- [ ] Add trip-specific messaging and arrival notifications. Limit access to the matched rider and driver. Remove simulator controls from release builds.
+[Driver onboarding, sample routes and field checks](tlemcen-pilot.md)
+
+- [x] Replace simulated actions with authenticated driver accounts, availability, assignment, location updates and driver-only cash confirmation. Prevent two drivers from accepting the same request.
+- [x] Add trip-specific messaging and foreground arrival notifications. Limit access to the matched rider and driver. Remove simulator controls from release builds.
 - [ ] Validate pricing with local drivers on short, medium and long routes in the chosen city. Test on physical iOS and Android devices in both themes, all three languages and poor connectivity.
+
+**Checked** — TypeScript, ride and localization tests, Docker PostgreSQL integration and production exports for iOS, Android and web passed. A production-mode web fixture showed the driver dashboard, chat and cash history at 375 and 1280 pixels in Arabic, French and English. GPS sharing and arrival alerts run in the foreground. Real-device testing and fare comparisons remain open.
 
 **Pass when** two separate devices can complete a cash ride with matching fares and history, without simulated data or card services.
 
-## Review before implementation
+## Pilot decisions
 
-1. Choose the pilot city and provide a few familiar routes with expected cash fares, or keep the sample rates for development.
-2. Confirm whether a quote stays fixed after booking. The proposal keeps it fixed even if traffic changes and requires a new quote for a destination change.
-3. Confirm the driver will record cash collection. The proposal gives riders no control over the paid flag.
+Tlemcen is the first test city. Keep sample rates pending local checks. Lock the price at booking. Only the assigned driver can confirm cash collection.
 
 For each phase, run TypeScript, `npm run test:rides`, the new phase-specific tests and both native bundle checks. Report what passed, what still needs a device test and any decision needed before advancing.

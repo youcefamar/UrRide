@@ -67,6 +67,8 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
     hooks.deregister();
     delete globalThis.cashTestSql;
   });
+  process.env.DATABASE_URL = "postgresql://127.0.0.1:5433/uber";
+  process.env.NODE_ENV = "development";
   process.env.GOOGLE_DIRECTIONS_KEY = "mock";
   t.mock.method(globalThis, "fetch", async (url) =>
     Response.json({
@@ -284,4 +286,145 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   const [unavailable] = await sql`SELECT * FROM rides WHERE ride_id=${rideId}`;
   assert.equal(unavailable.cancellation_reason, "noDriver");
   assert.equal(unavailable.payment_status, "void");
+
+  // Two Clerk drivers, a passenger and an unrelated session, using real SQL.
+  const pilot = await import("../app/(api)/pilot+api.ts");
+  const messages = await import("../app/(api)/messages+api.ts");
+  const send = (user, action, fields = {}) =>
+    pilot.POST(req({ action, rideId, ...fields }, user));
+  const dashboard = async (user) =>
+    (await (await pilot.GET(req({}, user))).json()).data;
+  const chat = (user, text) =>
+    messages[text ? "POST" : "GET"](
+      new Request("http://localhost/messages?rideId=" + rideId, {
+        method: text ? "POST" : "GET",
+        headers: { "test-user": user },
+        body: text ? JSON.stringify({ text }) : undefined,
+      }),
+    );
+  await sql`INSERT INTO drivers (first_name,last_name,car_seats,rating,clerk_id,vehicle,plate,is_available) VALUES
+ ('Amine','Test',4,4.5,'driver','Clio','12345 123 13',false),('B','Test',4,4.5,'otherDriver','Logan','22222 123 13',false)`;
+  const coords = { latitude: 34.8837, longitude: -1.3105 };
+  assert.equal((await send("rider", "online", coords)).status, 403);
+  assert.equal(
+    (await send("driver", "online", { latitude: 48, longitude: 2 })).status,
+    400,
+  );
+  assert.equal((await send("driver", "online", coords)).status, 200);
+  const tlemcen = {
+    pickup: { ...coords, address: "تلمسان" },
+    destination: {
+      latitude: 34.90701,
+      longitude: -1.33367,
+      address: "Gare routière",
+    },
+  };
+  assert.equal((await quote(req(tlemcen, "driver"))).status, 404);
+  await sql`UPDATE drivers SET position_at=now()-interval '46 seconds' WHERE clerk_id='driver'`;
+  assert.equal((await quote(req(tlemcen))).status, 404);
+  assert.equal((await send("driver", "position", coords)).status, 200);
+  const offers = (await (await quote(req(tlemcen))).json()).data;
+  assert.equal(offers.length, 1);
+  const chosen = offers[0];
+  assert.notEqual(chosen.longitude, coords.longitude);
+  const reserve = await create(
+    req({
+      driverId: chosen.id,
+      requestId: chosen.requestId,
+      quoteId: chosen.quoteId,
+    }),
+  );
+  assert.equal(reserve.status, 201);
+  rideId = (await reserve.json()).data.ride_id;
+  assert.equal((await dashboard("driver")).rides[0].ride_id, rideId);
+  assert.equal((await dashboard("otherDriver")).rides.length, 0);
+  assert.equal((await update("requested", "accepted")).status, 409);
+  assert.equal((await chat("rider", "hello")).status, 403);
+  const step = (expected, user = "driver") =>
+    send(user, "advance", { expected });
+  assert.equal((await step("requested", "otherDriver")).status, 409);
+  assert.deepEqual(
+    (await Promise.all([step("requested"), step("requested")]))
+      .map((r) => r.status)
+      .sort(),
+    [200, 409],
+  );
+  const current = async () =>
+    (await (await history(req({}), { id: "rider" })).json()).data.find(
+      (r) => r.ride_id === rideId,
+    );
+  assert.equal((await current()).simulator_enabled, false);
+  assert.equal((await current()).live.vehicle, "Clio");
+  await sql`UPDATE drivers SET position_at=now()-interval '31 seconds' WHERE clerk_id='driver'`;
+  assert.equal((await current()).live.latitude, null);
+  assert.equal((await current()).live.longitude, null);
+  assert.equal(
+    (await send("driver", "position", { ...coords, latitude: 34.885 })).status,
+    200,
+  );
+  assert.equal((await current()).live.latitude, 34.885);
+  assert.equal((await chat("rider", "أمام المحطة 2")).status, 200);
+  assert.equal((await chat("driver", "Bien reçu")).status, 200);
+  assert.equal((await chat("otherDriver")).status, 403);
+  assert.equal((await chat("other", "spam")).status, 403);
+  assert.equal((await chat("rider", "x".repeat(501))).status, 400);
+  assert.deepEqual(
+    (await (await chat("driver")).json()).data.map((m) => m.mine),
+    [false, true],
+  );
+  assert.equal((await send("driver", "collect")).status, 409);
+  const arrival = async (user) =>
+    (
+      await (
+        await messages.GET(
+          new Request("http://localhost/messages?arrival=1", {
+            headers: { "test-user": user },
+          }),
+        )
+      ).json()
+    ).data;
+  for (const stage of ["accepted", "arriving", "arrived", "inProgress"]) {
+    assert.equal((await step(stage)).status, 200);
+    assert.equal(await arrival("rider"), stage === "arriving" ? rideId : null);
+    assert.equal(await arrival("other"), null);
+  }
+  assert.equal((await chat("driver")).status, 403);
+  assert.equal((await current()).live, null);
+  assert.equal((await collect()).status, 403);
+  process.env.NODE_ENV = "production";
+  assert.equal((await send("otherDriver", "collect")).status, 409);
+  const first = (await (await send("driver", "collect")).json()).data;
+  assert.equal(first.payment_status, "paid");
+  assert.deepEqual(
+    (await (await send("driver", "collect")).json()).data,
+    first,
+  );
+  assert.equal((await current()).fare_dzd, first.fare_dzd);
+  assert.equal((await current()).cash_collected_by, chosen.id);
+  const [declineOffer] = (await (await quote(req(tlemcen))).json()).data;
+  rideId = (
+    await (
+      await create(
+        req({
+          driverId: declineOffer.id,
+          requestId: declineOffer.requestId,
+          quoteId: declineOffer.quoteId,
+        }),
+      )
+    ).json()
+  ).data.ride_id;
+  assert.equal((await current()).live, null);
+  assert.equal(
+    (await send("otherDriver", "decline", { expected: "requested" })).status,
+    409,
+  );
+  assert.equal(
+    (await send("driver", "decline", { expected: "requested" })).status,
+    200,
+  );
+  assert.equal((await current()).payment_status, "void");
+  assert.equal((await step("requested")).status, 409);
+  assert.equal((await send("driver", "offline")).status, 200);
+  assert.equal((await send("driver", "position", coords)).status, 409);
+  assert.equal((await quote(req(tlemcen))).status, 404);
 });

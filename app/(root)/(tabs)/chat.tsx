@@ -1,35 +1,47 @@
 import { Text } from "@/components/Text";
 import { useT } from "@/lib/language";
-import { Image, ScrollView, View } from "react-native";
+import { ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-import { images } from "@/constants";
-
-const Chat = () => {
-  const t = useT();
+import TripChat from "@/components/TripChat";
+import { usePassenger } from "@/lib/demo";
+import { useFetch } from "@/lib/fetch";
+import { watchTrips } from "@/lib/trip";
+import type { Ride } from "@/types/type";
+export default function Chat() {
+  const t = useT(),
+    user = usePassenger();
+  const { data, error } = useFetch<Ride[]>(
+    user ? "/(api)/ride/" + user.id : null,
+    watchTrips,
+  );
+  const ride = data?.find((r) => r.live);
   return (
-    <SafeAreaView className="flex-1 bg-white dark:bg-night-page p-5">
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <Text className="text-2xl font-JakartaBold dark:text-white">
-          {t.chat}
-        </Text>
-        <View className="flex-1 h-fit flex justify-center items-center">
-          <Image
-            source={images.message}
-            alt={t.chat}
-            className="w-full h-40"
-            resizeMode="contain"
-          />
-          <Text className="text-3xl font-JakartaBold mt-3 dark:text-white">
-            {t.emptyChat}
+    <SafeAreaView className="flex-1 bg-general-500 dark:bg-night-page">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 20, paddingBottom: 120 }}
+        >
+          <Text className="font-JakartaExtraBold text-2xl dark:text-white mb-3">
+            {t.chat}
           </Text>
-          <Text className="text-base mt-2 text-center px-7 dark:text-white">
-            {t.chatHint}
-          </Text>
-        </View>
-      </ScrollView>
+          {ride ? (
+            <>
+              <Text autoDir className="font-JakartaBold dark:text-white">
+                {[ride.driver.first_name, ride.driver.last_name].join(" ")}
+              </Text>
+              <TripChat key={ride.ride_id} rideId={ride.ride_id} />
+            </>
+          ) : (
+            <Text className="dark:text-white">
+              {error ? t.reconnecting : t.chatClosed}
+            </Text>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
-};
-
-export default Chat;
+}

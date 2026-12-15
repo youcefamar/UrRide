@@ -8,9 +8,8 @@ import { create } from "zustand";
 import { useUser } from "@clerk/expo";
 import type { Ride } from "@/types/type";
 
-// Preview exports are for local QA only. Neither mode creates a Clerk session.
-export const demosEnabled =
-  __DEV__ || process.env.EXPO_PUBLIC_PASSENGER_PREVIEW === "1";
+// Development passengers use isolated data and never create a Clerk session.
+export const demosEnabled = __DEV__;
 type Demo = "new" | "regular";
 export const places = [
   {

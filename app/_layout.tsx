@@ -75,8 +75,7 @@ function SessionRoutes() {
     );
     return () => cancelAnimationFrame(frame);
   }, [active]);
-  if (!isLoaded && !demo && process.env.EXPO_PUBLIC_PASSENGER_PREVIEW !== "1")
-    return null;
+  if (!isLoaded && !demo) return null;
 
   return (
     <Stack

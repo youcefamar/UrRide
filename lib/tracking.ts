@@ -108,6 +108,7 @@ export function clockText(seconds: number) {
     .join(":");
 }
 export type TrackProps = {
+  follow?: boolean;
   track: Track;
   car: Point;
   destination: string;

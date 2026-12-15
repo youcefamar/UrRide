@@ -12,9 +12,13 @@ export async function POST(request: Request) {
   const sql = getSql();
   await sql`SELECT expire_requests()`;
   const [ride] =
-    await sql`SELECT ride_status FROM rides WHERE ride_id=${body.rideId} AND user_id=${user}`;
+    await sql`SELECT ride_status, d.clerk_id IS NULL AS fixture FROM rides JOIN drivers d ON rides.driver_id=d.id WHERE ride_id=${body.rideId} AND user_id=${user}`;
   if (!ride) return Response.json({ error: "NOT_FOUND" }, { status: 404 });
-  const change = transition(ride.ride_status, body, localDriverSimulator());
+  const change = transition(
+    ride.ride_status,
+    body,
+    ride.fixture && localDriverSimulator(),
+  );
   if (change) {
     // Match the previous state so concurrent taps and stale clients cannot skip a stop.
     const [updated] =

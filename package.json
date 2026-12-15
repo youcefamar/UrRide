@@ -6,6 +6,7 @@
     "test:locale": "node --test tests/localization.mjs",
     "test:rides": "node --test tests/ride-api.mjs",
     "test:cash": "node --test tests/cash-db.mjs",
+    "driver:add": "node scripts/add-driver.js",
     "db:seed": "node scripts/seed.js",
     "start": "expo start",
     "iphone": "expo start --go --lan",

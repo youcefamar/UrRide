@@ -1,10 +1,11 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { useNightMode } from "@/lib/theme";
 import type { TrackProps } from "@/lib/tracking";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { View } from "react-native";
 export default function TrackMap({
+  follow,
   track,
   car,
   destination,
@@ -15,10 +16,16 @@ export default function TrackMap({
   const night = useNightMode();
   const end = track.points[track.points.length - 1];
   const fit = () =>
-    map.current?.fitToCoordinates(track.points, {
-      edgePadding: { top: 34, bottom: 34, left: 35, right: 35 },
-      animated: false,
-    });
+    map.current?.fitToCoordinates(
+      follow ? [...track.points, car] : track.points,
+      {
+        edgePadding: { top: 34, bottom: 34, left: 35, right: 35 },
+        animated: false,
+      },
+    );
+  useEffect(() => {
+    if (ready.current && follow) fit();
+  }, [follow, track, car.latitude, car.longitude]);
   return (
     <MapView
       ref={map}

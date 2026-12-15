@@ -1,6 +1,8 @@
 import {TextInputProps, TouchableOpacityProps} from "react-native";
 
 declare interface Driver {
+    latitude?: number;
+    longitude?: number;
     id: number;
     first_name: string;
     last_name: string;
@@ -54,6 +56,7 @@ declare interface Ride {
     demoLegStart?: number;
     cancellation_reason?: string | null;
     simulator_enabled?: boolean;
+    live?: {vehicle:string;plate:string;latitude:number|null;longitude:number|null;age:number|null;line:string|null}|null;
     cash_collected_by?: number | null;
     cash_collected_at?: string | null;
     user_rating_for_driver?: number | null;

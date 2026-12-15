@@ -21,7 +21,7 @@ English is the default. Choose Français or العربية on the welcome screen
 
 After starting Expo in development, sign out if needed and choose **New rider** for empty history or **Returning rider** for a sample trip. Tap the destination on Home to review a fixed Algiers trip for 330 DZD. Confirming it adds a temporary ride. Use the sign-out icon to leave the demo. Reopen the same demo after a reload to restore its active trip. Each demo keeps its five most recent completed receipts and ratings locally. Cancelled demo history clears on reload. Neither demo creates a Clerk account or writes to PostgreSQL.
 
-For an isolated local web export only, set EXPO_PUBLIC_PASSENGER_PREVIEW=1 during export to include the demo selector. Leave it unset for releases. The preview uses simulated booking data. Web maps use an OpenStreetMap embed and native maps use the device map component. Provider labels can differ from the app language.
+The demo selector is available only in development. For real driver setup see [the Tlemcen pilot](tlemcen-pilot.md). Web maps use an OpenStreetMap embed and native maps use the device map component. Provider labels can differ from the app language.
 
 ## Try ride status and cancellation
 
@@ -30,7 +30,7 @@ For an isolated local web export only, set EXPO_PUBLIC_PASSENGER_PREVIEW=1 durin
 3. Reload after acceptance and reopen the same account. A signed-in rider resumes from PostgreSQL. Each demo restores its own active ride and recent receipts.
 4. On another trip choose **Cancel ride** and a reason before pickup. The trip appears in history with no cash due. To test an unanswered request, wait two minutes or use **No driver available** for an immediate refusal.
 
-Server-side simulator actions require a development server and a loopback database. The isolated web preview simulates locally. Production riders can cancel their own trip before pickup. No driver dispatch service is connected yet. The server expires unanswered requests on ride API activity. The active view polls every six seconds while focused and checks again on foregrounding.
+Server-side simulator actions require a development server and a loopback database. Production riders can cancel their own trip before pickup. Approved drivers receive requests through Driver mode. The server expires unanswered requests on ride API activity. The active view polls every six seconds while focused and checks again on foregrounding.
 
 ## Follow a simulated driver
 
@@ -44,7 +44,7 @@ To test interruptions, disable connectivity during the approach and reconnect. T
 
 Run `npm run db:up` to apply the receipt migration to a local database. Open a completed ride from Home or Rides and tap **View receipt**. The total comes from the original DZD booking. Until the driver confirms collection the amount remains due.
 
-In a demo or with a local development server and loopback database, use **Driver simulation** → **Confirm cash received**. Reopen the receipt from Rides to see the same payment status and confirmation time. The server records the assigned driver's ID and the first collection timestamp. Production rejects simulated cash confirmation. Real driver authentication is scheduled for Phase 6.
+In a demo or with a local development server and loopback database, use **Driver simulation** → **Confirm cash received**. Reopen the receipt from Rides to see the same payment status and confirmation time. The server records the assigned driver's ID and the first collection timestamp. Production rejects simulated cash confirmation. For linked accounts only the assigned driver can confirm cash in Driver mode.
 
 Choose one to five stars and tap **Submit rating**. Rating is independent of collection. Each completed ride accepts a single score. Repeating the same submission is safe. A different second score is rejected. Cancelled trips and legacy fares without a DZD amount have no receipt.
 

@@ -1,3 +1,4 @@
+import { localDriverSimulator } from "@/lib/simulator.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
     'cash','due','requested',d.id,q.user_id,q.id,${requestId}
   FROM ride_quotes q JOIN drivers d ON d.id = ${driverId} AND d.is_available
   WHERE q.id = ${quoteId} AND q.user_id = ${user} AND q.expires_at > now()
+    AND ((d.clerk_id IS NOT NULL AND d.clerk_id<>${user} AND d.position_at>now()-interval '45 seconds')
+    OR (${localDriverSimulator()}::boolean AND d.clerk_id IS NULL AND NOT EXISTS(SELECT 1 FROM drivers WHERE clerk_id IS NOT NULL)))
     AND q.driver_ids @> jsonb_build_array(d.id)
   ON CONFLICT DO NOTHING
   RETURNING ride_id,fare_dzd,payment_method,payment_status,ride_status`;

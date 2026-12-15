@@ -22,7 +22,12 @@ export async function GET(request: Request, params: { id: string }) {
     await sql`SELECT expire_requests()`;
     const response = await sql`
         SELECT
-            rides.ride_id,rides.driver_id, ${localDriverSimulator()}::boolean AS simulator_enabled,
+            rides.ride_id,rides.driver_id, (drivers.clerk_id IS NULL AND ${localDriverSimulator()}::boolean) AS simulator_enabled,
+            CASE WHEN drivers.clerk_id IS NOT NULL AND rides.ride_status IN ('accepted','arriving','arrived','inProgress') THEN
+             json_build_object('vehicle',drivers.vehicle,'plate',drivers.plate,
+             'latitude',CASE WHEN drivers.is_available AND drivers.position_at>now()-interval '30 seconds' THEN drivers.latitude END,
+             'longitude',CASE WHEN drivers.is_available AND drivers.position_at>now()-interval '30 seconds' THEN drivers.longitude END,'age',extract(epoch from now()-drivers.position_at),
+             'line', CASE WHEN rides.ride_status='inProgress' THEN q.route->>'line' ELSE q.route->'approaches'->(rides.driver_id::text)->>'line' END) END AS live,
             CASE WHEN rides.ride_status IN ('accepted','arriving','arrived','inProgress')
                 AND rides.simulated_leg_start IS NOT NULL THEN
               json_build_object(

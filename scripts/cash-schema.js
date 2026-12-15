@@ -1,6 +1,19 @@
 // Shared by db:up (including fresh installations) and the migration checks.
 module.exports = async function migrateCash(sql) {
   await sql`ALTER TABLE drivers ADD COLUMN IF NOT EXISTS is_available boolean NOT NULL DEFAULT true`;
+  await sql`ALTER TABLE drivers
+    ADD COLUMN IF NOT EXISTS clerk_id text UNIQUE,
+    ADD COLUMN IF NOT EXISTS vehicle text,
+    ADD COLUMN IF NOT EXISTS plate text,
+    ADD COLUMN IF NOT EXISTS latitude double precision,
+    ADD COLUMN IF NOT EXISTS longitude double precision,
+    ADD COLUMN IF NOT EXISTS position_at timestamptz`;
+  await sql`CREATE TABLE IF NOT EXISTS ride_messages(
+    id serial PRIMARY KEY,ride_id integer NOT NULL REFERENCES rides(ride_id),
+    sender text NOT NULL, body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS messages_per_trip ON ride_messages(ride_id,id)`;
   await sql`CREATE TABLE IF NOT EXISTS ride_quotes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id text NOT NULL,

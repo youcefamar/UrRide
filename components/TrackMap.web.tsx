@@ -12,13 +12,13 @@ function project(p: Point) {
   };
 }
 // Project the entire road and the moving car into the same north-up tile grid.
-function viewport(points: Point[], width: number) {
+function viewport(points: Point[], width: number, position?: Point) {
   const path = points.map(project);
   let west = 1,
     east = 0,
     north = 1,
     south = 0;
-  for (const p of path) {
+  for (const p of position ? [...path, project(position)] : path) {
     west = Math.min(west, p.x);
     east = Math.max(east, p.x);
     north = Math.min(north, p.y);
@@ -52,6 +52,7 @@ function viewport(points: Point[], width: number) {
   return { tiles, tile, local, line, end: local(path[path.length - 1]) };
 }
 export default function TrackMap({
+  follow,
   track,
   car,
   destination,
@@ -61,8 +62,17 @@ export default function TrackMap({
     [failed, setFailed] = useState(false);
   const t = useT();
   const frame = useMemo(
-    () => (width > 80 ? viewport(track.points, width) : null),
-    [width, track],
+    () =>
+      width > 80
+        ? viewport(track.points, width, follow ? car : undefined)
+        : null,
+    [
+      width,
+      track,
+      follow,
+      follow ? car.latitude : null,
+      follow ? car.longitude : null,
+    ],
   );
   const pos = frame?.local(project(car));
   return (

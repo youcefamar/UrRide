@@ -1,3 +1,6 @@
+import { router } from "expo-router";
+import { useFetch } from "@/lib/fetch";
+import { Pressable } from "react-native";
 import { Text } from "@/components/Text";
 import LanguagePicker from "@/components/LanguagePicker";
 import { formatPhone } from "@/lib/utils";
@@ -13,6 +16,9 @@ export default function Profile() {
   const t = useT();
   const user = usePassenger();
   const demo = useDemo((s) => s.account);
+  const { data } = useFetch<{ driver: { id: number } | null }>(
+    demo ? null : "/(api)/pilot",
+  );
   const night = useNightMode();
   const details = [
     [t.first, user?.firstName],
@@ -30,6 +36,16 @@ export default function Profile() {
         <Text className="text-2xl font-JakartaExtraBold my-5 dark:text-white">
           {t.profile}
         </Text>
+        {data?.driver && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(root)/pilot")}
+            className="mb-4 flex-row items-center justify-center rounded-2xl bg-emerald-700 p-4 gap-3"
+          >
+            <Ionicons name="car-sport" color="white" size={24} />
+            <Text className="font-JakartaBold text-white">{t.driverMode}</Text>
+          </Pressable>
+        )}
         <View className="items-center mb-7">
           <View className="rounded-full p-1 border-2 border-general-400">
             {demo ? (

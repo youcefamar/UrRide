@@ -1,3 +1,5 @@
+import LiveDriver from "./LiveDriver";
+import { router } from "expo-router";
 import Tracking from "./Tracking";
 import { useState, useRef } from "react";
 import { Pressable, View, ActivityIndicator } from "react-native";
@@ -27,6 +29,7 @@ export default function ActiveRide({
     [cancel, setCancel] = useState(false),
     [failed, setFailed] = useState(false);
   const pending = useRef(false);
+  const simulated = demo || (__DEV__ && ride.simulator_enabled);
   const status = ride.ride_status;
   const step = stages.findIndex((s) => s === status);
   const next = nextStage(status);
@@ -118,7 +121,21 @@ export default function ActiveRide({
           <Text className="text-emerald-50 mt-3">{t.timeoutHint}</Text>
         )}
       </View>
-      {step > 0 && (__DEV__ || demo) && (
+      {ride.live && (
+        <>
+          <LiveDriver ride={ride} received={received} offline={offline} />
+          <Pressable
+            accessibilityRole="button"
+            className="py-3"
+            onPress={() => router.push("/(root)/(tabs)/chat")}
+          >
+            <Text className="text-center font-JakartaBold text-emerald-700 dark:text-emerald-300">
+              {t.chat}
+            </Text>
+          </Pressable>
+        </>
+      )}
+      {step > 0 && simulated && (
         <Tracking
           ride={ride}
           received={received}
@@ -127,7 +144,7 @@ export default function ActiveRide({
           advance={change}
         />
       )}
-      {step === 3 && !cancel && (__DEV__ || demo) && (
+      {step === 3 && !cancel && simulated && (
         <Pressable
           accessibilityRole="button"
           disabled={busy}
@@ -193,7 +210,7 @@ export default function ActiveRide({
           <>
             {canCancel(status) &&
               action(t.cancelRide, () => setCancel(true), true)}
-            {step !== 3 && (__DEV__ || demo) && (
+            {step !== 3 && simulated && (
               <View className="border-t border-slate-200 pt-3">
                 <Text className="text-slate-500 dark:text-night-muted">
                   {t.simulator}

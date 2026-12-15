@@ -34,12 +34,14 @@ export default function DriverCard({
         <Text className="font-JakartaBold text-base dark:text-white">
           {t.price(item.fareDzd!)}
         </Text>
-        <View className="flex-row items-center mt-1">
-          <Ionicons name="star" color="#E7A420" size={14} />
-          <Text className="ms-1 dark:text-white">
-            {Number(item.rating).toFixed(1)}
-          </Text>
-        </View>
+        {Number(item.rating) > 0 && (
+          <View className="flex-row items-center mt-1">
+            <Ionicons name="star" color="#E7A420" size={14} />
+            <Text className="ms-1 dark:text-white">
+              {Number(item.rating).toFixed(1)}
+            </Text>
+          </View>
+        )}
       </View>
       <View className="ms-2">
         <Ionicons

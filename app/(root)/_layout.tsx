@@ -1,3 +1,4 @@
+import ArrivalNotice from "@/components/ArrivalNotice";
 import { useDemo } from "@/lib/demo";
 import { useT } from "@/lib/language";
 import { Stack } from "expo-router";
@@ -27,15 +28,19 @@ const Layout = () => {
   }, [clerkId, email, name, fetchAPI]);
 
   return (
-    <Stack
-      screenOptions={{ contentStyle: { direction: dir }, animation: "fade" }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="find-ride" options={{ headerShown: false }} />
-      <Stack.Screen name="confirm-ride" options={{ headerShown: false }} />
-      <Stack.Screen name="receipt" options={{ headerShown: false }} />
-      <Stack.Screen name="book-ride" options={{ headerShown: false }} />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{ contentStyle: { direction: dir }, animation: "fade" }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="find-ride" options={{ headerShown: false }} />
+        <Stack.Screen name="confirm-ride" options={{ headerShown: false }} />
+        <Stack.Screen name="pilot" options={{ headerShown: false }} />
+        <Stack.Screen name="receipt" options={{ headerShown: false }} />
+        <Stack.Screen name="book-ride" options={{ headerShown: false }} />
+      </Stack>
+      {clerkId && <ArrivalNotice key={clerkId} />}
+    </>
   );
 };
 
