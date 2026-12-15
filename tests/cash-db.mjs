@@ -85,10 +85,39 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
       headers: { "test-user": user },
       body: JSON.stringify(body),
     });
+  const { POST: search } = await import("../app/(api)/places+api.ts");
+  process.env.GOOGLE_PLACES_KEY = "test";
+  for (const lang of ["ar", "fr", "en"]) {
+    let params;
+    fetch.mock.mockImplementationOnce(async (url) => {
+      params = new URL(url).searchParams;
+      return Response.json({ status: "ZERO_RESULTS" });
+    });
+    assert.equal((await search(req({ lang, input: "Alger" }))).status, 200);
+    assert.equal(params.get("language"), lang);
+    assert.equal(params.get("components"), "country:dz");
+  }
+  fetch.mock.mockImplementationOnce(async () =>
+    Response.json({
+      status: "OK",
+      result: {
+        geometry: { location: { lat: 36.8, lng: 10.18 } },
+        formatted_address: "Tunis",
+      },
+    }),
+  );
+  assert.equal((await search(req({ id: "outside", lang: "ar" }))).status, 400);
   const route = {
     pickup: { latitude: 36.77, longitude: 3.06, address: "Alger" },
     destination: { latitude: 36.74, longitude: 3.08, address: "Kouba" },
   };
+  for (const field of ["pickup", "destination"]) {
+    const outside = { latitude: 36.8, longitude: 10.18, address: "Tunis" };
+    assert.equal(
+      (await quote(req({ ...route, [field]: outside }))).status,
+      400,
+    );
+  }
   const { data } = await (await quote(req(route))).json();
   assert.equal(data.length, 6);
   assert.ok(data.every((d) => d.fareDzd === 330 && d.pickupMinutes === 15));

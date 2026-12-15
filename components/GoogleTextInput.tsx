@@ -1,92 +1,157 @@
-import { useNightMode } from "@/lib/theme";
-import { View, Image } from "react-native";
-import { GooglePlacesAutocomplete } from "react-native-google-places-autocomplete";
-
+import { useEffect, useState, useRef } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  TextInput,
+  View,
+} from "react-native";
+import { Text } from "./Text";
 import { icons } from "@/constants";
 import { GoogleInputProps } from "@/types/type";
+import { useT } from "@/lib/language";
+import { places, useDemo } from "@/lib/demo";
+import { useApi, ApiError } from "@/lib/fetch";
 
-const googlePlacesApiKey = process.env.EXPO_PUBLIC_GOOGLE_API_KEY;
-
-const GoogleTextInput = ({
+type Result = { id: string; address: string };
+export default function GoogleTextInput({
   icon,
   initialLocation,
   containerStyle,
-  textInputBackgroundColor,
   handlePress,
-}: GoogleInputProps) => {
-  const night = useNightMode();
-  const backgroundColor = night
-    ? textInputBackgroundColor
-      ? "#283847"
-      : "#1C2834"
-    : textInputBackgroundColor || "white";
+  onEditingChange,
+}: GoogleInputProps) {
+  const t = useT(),
+    api = useApi();
+  const demo = useDemo((s) => s.account);
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<Result[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [selecting, setSelecting] = useState(false);
+  useEffect(() => {
+    onEditingChange?.(selecting || !!query.trim());
+  }, [selecting, query, onEditingChange]);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setRows([]);
+    setError("");
+    setBusy(false);
+    if (!focused || demo || query.trim().length < 2) return;
+    const timer = setTimeout(async () => {
+      setBusy(true);
+      try {
+        const result = await api("/(api)/places", {
+          signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lang: t.lang, input: query }),
+        });
+        if (!signal.aborted) {
+          setRows(result.data);
+          if (!result.data.length) setError(t.noPlaces);
+        }
+      } catch {
+        if (!signal.aborted) setError(t.searchError);
+      } finally {
+        if (!signal.aborted) setBusy(false);
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, focused, t, api, demo]);
+  async function choose(id: string) {
+    if (selecting) return;
+    setSelecting(true);
+    input.current?.blur();
+    setFocused(false);
+    setQuery("");
+    try {
+      const { data } = await api("/(api)/places", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang: t.lang, id }),
+      });
+      handlePress(data);
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 400 ? t.outside : t.searchError,
+      );
+    } finally {
+      setSelecting(false);
+    }
+  }
+  const placeholder =
+    initialLocation || (icon === icons.search ? t.where : t.search);
   return (
     <View
-      className={`flex flex-row items-center justify-center relative z-50 rounded-xl ${containerStyle}`}
+      style={{ direction: t.dir }}
+      className={`rounded-2xl px-4 ${containerStyle}`}
     >
-      <GooglePlacesAutocomplete
-        fetchDetails={true}
-        placeholder="Search"
-        debounce={200}
-        styles={{
-          textInputContainer: {
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 20,
-            marginHorizontal: 20,
-            position: "relative",
-            shadowColor: "#d4d4d4",
-          },
-          row: { backgroundColor: night ? "#283847" : "#FFFFFF" },
-          description: { color: night ? "#F5F8FA" : "#18242E" },
-          textInput: {
-            color: night ? "#F5F8FA" : "#18242E",
-            backgroundColor,
-            fontSize: 16,
-            fontWeight: "600",
-            marginTop: 5,
-            width: "100%",
-            borderRadius: 200,
-          },
-          listView: {
-            backgroundColor,
-            position: "relative",
-            top: 0,
-            width: "100%",
-            borderRadius: 10,
-            shadowColor: "#d4d4d4",
-            zIndex: 99,
-          },
-        }}
-        onPress={(data, details = null) => {
-          if (!details?.geometry?.location) return;
-          handlePress({
-            latitude: details.geometry.location.lat,
-            longitude: details.geometry.location.lng,
-            address: data.description,
-          });
-        }}
-        query={{
-          key: googlePlacesApiKey,
-          language: "en",
-        }}
-        renderLeftButton={() => (
-          <View className="justify-center items-center w-6 h-6">
-            <Image
-              tintColor={night ? "#C2D4E3" : undefined}
-              source={icon ? icon : icons.search}
-              className="w-6 h-6"
-              resizeMode="contain"
-            />
-          </View>
+      <View className="flex-row items-center gap-3">
+        <Image
+          source={icon ?? icons.search}
+          resizeMode="contain"
+          tintColor="#8395A3"
+          style={{ width: 20, height: 20 }}
+        />
+        {demo ? (
+          <Pressable
+            className="flex-1 py-4"
+            onPress={() => handlePress(places[icon === icons.target ? 0 : 1])}
+          >
+            <Text autoDir className="dark:text-white font-JakartaSemiBold">
+              {initialLocation || places[1].address}
+            </Text>
+          </Pressable>
+        ) : (
+          <TextInput
+            ref={input}
+            editable={!selecting}
+            accessibilityLabel={placeholder}
+            placeholder={placeholder}
+            placeholderTextColor="#788A98"
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() =>
+              setTimeout(() => {
+                if (input.current && !input.current.isFocused()) {
+                  setFocused(false);
+                  setQuery("");
+                }
+              }, 250)
+            }
+            style={{
+              textAlign: t.rtl ? "right" : "left",
+              writingDirection: "auto",
+              minHeight: 56,
+            }}
+            className="flex-1 text-base dark:text-white"
+          />
         )}
-        textInputProps={{
-          placeholderTextColor: night ? "#B2C1CC" : "#687683",
-          placeholder: initialLocation ?? "Where do you want to go?",
-        }}
-      />
+        {(busy || selecting) && <ActivityIndicator color="#07835C" />}
+      </View>
+      {!!error && <Text className="pb-3 text-red-600">{error}</Text>}
+      {rows.map((row) => (
+        <Pressable
+          key={row.id}
+          onPress={() => choose(row.id)}
+          className="border-t border-gray-200 py-3"
+        >
+          <Text autoDir className="dark:text-white">
+            {row.address}
+          </Text>
+        </Pressable>
+      ))}
+      {!!rows.length && (
+        <Text className="pb-2 text-slate-500">Google Maps</Text>
+      )}
     </View>
   );
-};
-
-export default GoogleTextInput;
+}

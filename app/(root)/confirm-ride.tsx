@@ -1,16 +1,18 @@
+import { Text } from "@/components/Text";
 import CustomButton from "@/components/CustomButton";
 import DriverCard from "@/components/DriverCard";
 import RideLayout from "@/components/RideLayout";
-import { useApi } from "@/lib/fetch";
+import { useApi, ApiError } from "@/lib/fetch";
 import { hasFare } from "@/lib/map";
-import { rideText as en } from "@/constants/en";
+import { useT } from "@/lib/language";
 import { useDriverStore, useLocationStore } from "@/store";
 import type { MarkerData } from "@/types/type";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, View } from "react-native";
 
 export default function ConfirmRide() {
+  const t = useT();
   const {
     drivers,
     selectedDriver,
@@ -27,6 +29,7 @@ export default function ConfirmRide() {
     destinationLongitude,
   } = useLocationStore();
   const fetchAPI = useApi();
+  const [outside, setOutside] = useState(false);
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -36,6 +39,7 @@ export default function ConfirmRide() {
     setDrivers([]);
     clearSelectedDriver();
     setLoading(true);
+    setOutside(false);
 
     async function loadFares() {
       if (
@@ -69,7 +73,9 @@ export default function ConfirmRide() {
     }
 
     loadFares()
-      .catch(() => {
+      .catch((error) => {
+        if (!signal.aborted)
+          setOutside(error instanceof ApiError && error.status === 400);
         if (!signal.aborted) setDrivers([]);
       })
       .finally(() => {
@@ -93,19 +99,21 @@ export default function ConfirmRide() {
     drivers.find((driver) => driver.id === selectedDriver),
   );
   return (
-    <RideLayout quotes={drivers} title={en.choose} snapPoints={["65%", "85%"]}>
+    <RideLayout quotes={drivers} title={t.choose} snapPoints={["65%", "85%"]}>
       {loading ? (
         <View className="items-center mt-8">
           <ActivityIndicator color="#0BA762" />
-          <Text className="mt-3 dark:text-white">{en.loading}</Text>
+          <Text className="mt-3 dark:text-white">{t.loading}</Text>
         </View>
       ) : !drivers.length ? (
         <View className="mt-6 mx-4">
           <Text className="font-JakartaBold text-xl dark:text-white">
-            {en.unavailable}
+            {t.unavailable}
           </Text>
-          <Text className="my-4 dark:text-night-muted">{en.retryHint}</Text>
-          <CustomButton title={en.retry} onPress={() => retry((n) => n + 1)} />
+          <Text className="my-4 dark:text-night-muted">
+            {outside ? t.outside : t.retryHint}
+          </Text>
+          <CustomButton title={t.retry} onPress={() => retry((n) => n + 1)} />
         </View>
       ) : (
         <FlatList
@@ -123,7 +131,7 @@ export default function ConfirmRide() {
               <CustomButton
                 disabled={!canBook}
                 style={{ opacity: canBook ? 1 : 0.5 }}
-                title={en.review}
+                title={t.review}
                 onPress={() => {
                   if (canBook) router.push("/(root)/book-ride");
                 }}

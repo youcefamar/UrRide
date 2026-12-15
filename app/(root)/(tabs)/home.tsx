@@ -1,4 +1,7 @@
-import { useAuth, useUser } from "@clerk/expo";
+import { Text } from "@/components/Text";
+import { places, useDemo, usePassenger } from "@/lib/demo";
+import { useT, messages, useLanguage } from "@/lib/language";
+import { useAuth } from "@clerk/expo";
 import * as Location from "expo-location";
 import { router, useFocusEffect } from "expo-router";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -6,7 +9,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type MapView from "react-native-maps";
 import { useNightMode } from "@/lib/theme";
 import {
-  Text,
   View,
   TouchableOpacity,
   Image,
@@ -24,7 +26,9 @@ import { useLocationStore } from "@/store";
 import { Ride } from "@/types/type";
 
 const Home = () => {
-  const { user } = useUser();
+  const t = useT();
+  const user = usePassenger();
+  const demo = useDemo((s) => s.account);
   const { signOut } = useAuth();
 
   const {
@@ -44,10 +48,16 @@ const Home = () => {
   );
 
   const handleSignOut = async () => {
+    if (demo) {
+      useDemo.getState().select(null);
+      return;
+    }
     await signOut();
   };
 
-  const [locationError, setLocationError] = useState("");
+  const [locationError, setLocationError] = useState<
+    "allow" | "noLocation" | null
+  >(null);
 
   const {
     data: recentRides,
@@ -57,12 +67,14 @@ const Home = () => {
   } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null);
 
   useEffect(() => {
+    if (demo) {
+      setUserLocation(places[0]);
+      return;
+    }
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        setLocationError(
-          "Allow location access in Settings to see your pickup point.",
-        );
+        setLocationError("allow");
         return;
       }
 
@@ -76,19 +88,15 @@ const Home = () => {
       const loc = address?.[0];
       const formattedAddress = loc
         ? [loc.name, loc.city || loc.region].filter(Boolean).join(", ")
-        : "Current Location";
+        : messages(useLanguage.getState().lang).location;
 
       setUserLocation({
         latitude: location.coords?.latitude,
         longitude: location.coords?.longitude,
         address: formattedAddress,
       });
-    })().catch(() =>
-      setLocationError(
-        "Location unavailable. Check that Location Services are on.",
-      ),
-    );
-  }, [setUserLocation]);
+    })().catch(() => setLocationError("noLocation"));
+  }, [setUserLocation, demo]);
 
   const handleDestinationPress = (location: {
     latitude: number;
@@ -121,14 +129,12 @@ const Home = () => {
               <>
                 <Image
                   source={images.noResult}
-                  className="w-40 h-40"
-                  alt="No recent rides found"
+                  style={{ width: 100, height: 100 }}
+                  alt={t.empty}
                   resizeMode="contain"
                 />
                 <Text className="text-sm dark:text-white">
-                  {error
-                    ? `Failed to load rides: ${error}`
-                    : "No recent rides found"}
+                  {error ? t.historyError : t.empty}
                 </Text>
               </>
             ) : (
@@ -139,22 +145,32 @@ const Home = () => {
         ListHeaderComponent={
           <>
             <View className="flex flex-row items-center justify-between my-5">
-              <Text className="text-2xl font-JakartaExtraBold dark:text-white">
-                Welcome{user?.firstName ? ", " + user.firstName : ""} 👋
+              <Text className="shrink text-2xl font-JakartaExtraBold dark:text-white">
+                {t.welcome}
+                {user?.firstName ? " " + t.isolate(user.firstName) : ""} 👋
               </Text>
               <TouchableOpacity
                 onPress={handleSignOut}
-                accessibilityLabel="Sign out"
+                accessibilityLabel={demo ? t.demoEnd : t.signOut}
                 className="justify-center items-center w-10 h-10 rounded-full bg-white dark:bg-night-surface"
               >
                 <Image
+                  style={{
+                    width: 18,
+                    height: 18,
+                    transform: [{ scaleX: t.rtl ? -1 : 1 }],
+                  }}
                   source={icons.out}
                   tintColor={night ? "white" : "#18242E"}
-                  className="w-4 h-4"
                 />
               </TouchableOpacity>
             </View>
 
+            {demo && (
+              <Text className="mb-3 text-emerald-700 dark:text-emerald-300">
+                {t.demoHint}
+              </Text>
+            )}
             <GoogleTextInput
               icon={icons.search}
               containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"
@@ -163,7 +179,7 @@ const Home = () => {
 
             <>
               <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
-                Your current location
+                {t.location}
               </Text>
               <View
                 className="rounded-[28px] p-1 bg-white dark:bg-night-surface"
@@ -180,7 +196,7 @@ const Home = () => {
                 <View className="h-[288px] rounded-[22px] overflow-hidden justify-center bg-emerald-50 dark:bg-night-field">
                   {locationError ? (
                     <Text className="text-center px-8 dark:text-white">
-                      {locationError}
+                      {locationError && t[locationError]}
                     </Text>
                   ) : (
                     <Map mapRef={map} />
@@ -190,8 +206,8 @@ const Home = () => {
                     userLongitude != null && (
                       <TouchableOpacity
                         accessibilityRole="button"
-                        accessibilityLabel="Center map on my location"
-                        className="absolute top-3 right-3 w-11 h-11 rounded-full items-center justify-center bg-white dark:bg-night-surface shadow-sm"
+                        accessibilityLabel={t.locate}
+                        className="absolute top-3 end-3 w-11 h-11 rounded-full items-center justify-center bg-white dark:bg-night-surface shadow-sm"
                         onPress={() =>
                           map.current?.animateToRegion(
                             {
@@ -216,7 +232,7 @@ const Home = () => {
             </>
 
             <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
-              Recent Rides
+              {t.recent}
             </Text>
           </>
         }

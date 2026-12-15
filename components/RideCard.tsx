@@ -1,101 +1,74 @@
-import { rideText as en } from "@/constants/en";
-import { Image, Text, View } from "react-native";
+import { useDemo } from "@/lib/demo";
+import { Image, View } from "react-native";
+import { Text } from "./Text";
+import { useT } from "@/lib/language";
+import type { Ride } from "@/types/type";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
-import { icons } from "@/constants";
-import { formatDate, formatTime, formatDzd } from "@/lib/utils";
-import { Ride } from "@/types/type";
-
-const RideCard = ({ ride }: { ride: Ride }) => {
+export default function RideCard({ ride }: { ride: Ride }) {
+  const t = useT();
+  const demo = useDemo((s) => s.account);
+  const key = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
   return (
-    <View className="flex flex-row items-center justify-center bg-white dark:bg-night-surface rounded-lg shadow-sm shadow-neutral-300 dark:shadow-black mb-3">
-      <View className="flex flex-col items-start justify-center p-3">
-        <View className="flex flex-row items-center justify-between">
+    <View
+      style={{ direction: t.dir }}
+      className="bg-white dark:bg-night-surface rounded-2xl mb-4 p-4 border border-gray-200 dark:border-night-line"
+    >
+      <View className="flex-row flex-wrap gap-2 justify-between items-center mb-3">
+        <Text className="text-sm text-slate-600 dark:text-night-muted">
+          {t.dateLabel(ride.created_at)}
+        </Text>
+        <Text className="font-JakartaBold text-base text-emerald-700 dark:text-emerald-300">
+          {ride.fare_dzd == null ? t.previous : t.price(ride.fare_dzd)}
+        </Text>
+      </View>
+      <View className="flex-row gap-3 items-center">
+        {!!key && !demo && (
           <Image
+            style={{ width: 68, height: 74, borderRadius: 12 }}
             source={{
-              uri: `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=600&height=400&center=lonlat:${ride.destination_longitude},${ride.destination_latitude}&zoom=14&apiKey=${process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY}`,
+              uri: `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=600&height=400&center=lonlat:${ride.destination_longitude},${ride.destination_latitude}&zoom=14&apiKey=${key}`,
             }}
-            className="w-[80px] h-[90px] rounded-lg"
           />
-
-          <View className="flex flex-col mx-5 gap-y-5 flex-1">
-            <View className="flex flex-row items-center gap-x-2">
-              <Image source={icons.to} className="w-5 h-5" />
+        )}
+        <View className="flex-1">
+          {[ride.origin_address, ride.destination_address].map((address, i) => (
+            <View key={i} className="flex-row items-center gap-3 mb-2">
+              <Ionicons
+                name={i ? "location" : "locate"}
+                size={18}
+                color="#07976B"
+              />
               <Text
-                className="text-md font-JakartaMedium dark:text-white"
-                numberOfLines={1}
+                autoDir
+                className="flex-1 font-JakartaSemiBold dark:text-white"
               >
-                {ride.origin_address}
+                {address}
               </Text>
             </View>
-
-            <View className="flex flex-row items-center gap-x-2">
-              <Image source={icons.point} className="w-5 h-5" />
-              <Text
-                className="text-md font-JakartaMedium dark:text-white"
-                numberOfLines={1}
-              >
-                {ride.destination_address}
-              </Text>
-            </View>
-          </View>
+          ))}
         </View>
-
-        <View className="flex flex-col w-full mt-5 bg-general-500 dark:bg-night-page rounded-lg p-3 items-start justify-center">
-          <View className="flex flex-row items-center w-full justify-between mb-5">
-            <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              Date & Time
-            </Text>
-            <Text
-              className="text-md font-JakartaBold dark:text-white"
-              numberOfLines={1}
-            >
-              {formatDate(ride.created_at)}, {formatTime(ride.ride_time)}
-            </Text>
-          </View>
-
-          <View className="flex flex-row items-center w-full justify-between mb-5">
-            <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              Driver
-            </Text>
-            <Text className="text-md font-JakartaBold dark:text-white">
-              {ride.driver?.first_name} {ride.driver?.last_name}
-            </Text>
-          </View>
-
-          <View className="flex flex-row items-center w-full justify-between mb-5">
-            <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              Car Seats
-            </Text>
-            <Text className="text-md font-JakartaBold dark:text-white">
-              {ride.driver?.car_seats}
-            </Text>
-          </View>
-
-          <View className="flex flex-row items-center w-full justify-between mb-5">
-            <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              {en.fare}
-            </Text>
-            <Text className="text-md font-JakartaBold text-[#0CC25F]">
-              {ride.fare_dzd == null ? en.previous : formatDzd(ride.fare_dzd)}
-            </Text>
-          </View>
-
-          <View className="flex flex-row items-center w-full justify-between">
-            <Text className="text-md font-JakartaMedium text-gray-500 dark:text-night-muted">
-              {ride.ride_status === "requested" ? en.requested : "Payment"}
-            </Text>
-            <Text className="font-JakartaBold text-emerald-700 dark:text-emerald-300">
-              {ride.payment_method === "cash"
-                ? ride.payment_status === "due"
-                  ? en.cashDue
-                  : en.cashPaid
-                : ride.payment_status}
-            </Text>
-          </View>
-        </View>
+      </View>
+      <View className="border-t border-gray-100 dark:border-night-line mt-2 pt-3">
+        <Text autoDir className="text-slate-600 dark:text-night-muted">
+          {[ride.driver?.first_name, ride.driver?.last_name].join(" ")}
+        </Text>
+        <Text className="text-sm dark:text-white mt-1">
+          {t.duration(ride.ride_time)} · {t.seats(ride.driver?.car_seats)}
+        </Text>
+        {ride.ride_status === "requested" && (
+          <Text className="font-JakartaBold dark:text-white mt-2">
+            {t.requested}
+          </Text>
+        )}
+        <Text className="text-emerald-700 dark:text-emerald-300 font-JakartaSemiBold">
+          {ride.payment_method === "cash"
+            ? ride.payment_status === "due"
+              ? t.cashDue
+              : t.cashPaid
+            : t.previous}
+        </Text>
       </View>
     </View>
   );
-};
-
-export default RideCard;
+}

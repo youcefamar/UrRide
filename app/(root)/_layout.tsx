@@ -1,12 +1,16 @@
+import { useDemo } from "@/lib/demo";
+import { useT } from "@/lib/language";
 import { Stack } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { useEffect } from "react";
 import { useApi } from "@/lib/fetch";
 
 const Layout = () => {
+  const { dir } = useT();
   const fetchAPI = useApi();
   const { user } = useUser();
-  const clerkId = user?.id;
+  const demo = useDemo((s) => s.account);
+  const clerkId = demo ? undefined : user?.id;
   const email = user?.primaryEmailAddress?.emailAddress;
   const name = user?.fullName || user?.username || "User";
 
@@ -23,7 +27,9 @@ const Layout = () => {
   }, [clerkId, email, name, fetchAPI]);
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{ contentStyle: { direction: dir }, animation: "fade" }}
+    >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="find-ride" options={{ headerShown: false }} />
       <Stack.Screen name="confirm-ride" options={{ headerShown: false }} />

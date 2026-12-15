@@ -1,17 +1,24 @@
-import { useUser } from "@clerk/expo";
+import { Text } from "@/components/Text";
+import LanguagePicker from "@/components/LanguagePicker";
+import { formatPhone } from "@/lib/utils";
+import { useDemo, usePassenger } from "@/lib/demo";
+import { useT } from "@/lib/language";
+
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image, ScrollView, Switch, Text, View } from "react-native";
+import { Image, Platform, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { setNightMode, useNightMode } from "@/lib/theme";
 
 export default function Profile() {
-  const { user } = useUser();
+  const t = useT();
+  const user = usePassenger();
+  const demo = useDemo((s) => s.account);
   const night = useNightMode();
   const details = [
-    ["First name", user?.firstName],
-    ["Last name", user?.lastName],
-    ["Email", user?.primaryEmailAddress?.emailAddress],
-    ["Phone", user?.primaryPhoneNumber?.phoneNumber],
+    [t.first, user?.firstName],
+    [t.last, user?.lastName],
+    [t.email, user?.primaryEmailAddress?.emailAddress],
+    [t.phone, formatPhone(user?.primaryPhoneNumber?.phoneNumber)],
   ];
 
   return (
@@ -21,19 +28,28 @@ export default function Profile() {
         contentContainerStyle={{ paddingBottom: 110 }}
       >
         <Text className="text-2xl font-JakartaExtraBold my-5 dark:text-white">
-          My profile
+          {t.profile}
         </Text>
         <View className="items-center mb-7">
           <View className="rounded-full p-1 border-2 border-general-400">
-            <Image
-              source={{
-                uri: user?.externalAccounts[0]?.imageUrl ?? user?.imageUrl,
-              }}
-              className="rounded-full w-24 h-24"
-            />
+            {demo ? (
+              <View className="w-24 h-24 items-center justify-center">
+                <Ionicons name="person" color="#099669" size={50} />
+              </View>
+            ) : (
+              <Image
+                source={{
+                  uri: user?.externalAccounts[0]?.imageUrl ?? user?.imageUrl,
+                }}
+                className="rounded-full w-24 h-24"
+              />
+            )}
           </View>
-          <Text className="mt-3 text-xl font-JakartaBold dark:text-white">
-            {user?.fullName || user?.username || "Rider"}
+          <Text
+            autoDir
+            className="mt-3 text-xl font-JakartaBold dark:text-white"
+          >
+            {user?.fullName || user?.username || t.rider}
           </Text>
         </View>
 
@@ -46,18 +62,32 @@ export default function Profile() {
             />
           </View>
           <Text className="flex-1 mx-3 font-JakartaSemiBold text-base dark:text-white">
-            Night mode
+            {t.night}
           </Text>
-          <Switch
-            accessibilityLabel="Night mode"
-            trackColor={{ false: "#ABB8C4", true: "#0BA762" }}
-            value={night}
-            onValueChange={setNightMode}
-          />
+          <View
+            {...(Platform.OS === "web" ? { dir: "ltr" } : {})}
+            style={{
+              direction: "ltr",
+              transform: [{ scaleX: Platform.OS === "web" && t.rtl ? -1 : 1 }],
+            }}
+          >
+            <Switch
+              accessibilityLabel={t.night}
+              trackColor={{ false: "#ABB8C4", true: "#0BA762" }}
+              value={night}
+              onValueChange={setNightMode}
+            />
+          </View>
         </View>
 
+        <View className="mb-5">
+          <Text className="font-JakartaBold mb-2 dark:text-white">
+            {t.language}
+          </Text>
+          <LanguagePicker />
+        </View>
         <Text className="font-JakartaBold text-lg mb-3 dark:text-white">
-          Personal details
+          {t.details}
         </Text>
         <View className="rounded-2xl bg-white dark:bg-night-surface px-5">
           {details.map(([label, value], index) => (
@@ -73,10 +103,15 @@ export default function Profile() {
                 {label}
               </Text>
               <Text
+                autoDir
                 selectable
                 className="mt-1 text-base font-JakartaSemiBold dark:text-white"
               >
-                {value || "Not provided"}
+                {value
+                  ? index >= 2
+                    ? t.ltr(value)
+                    : t.isolate(value)
+                  : t.missing}
               </Text>
             </View>
           ))}

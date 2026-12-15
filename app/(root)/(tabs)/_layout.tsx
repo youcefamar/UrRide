@@ -1,17 +1,20 @@
+import { useT } from "@/lib/language";
 import { icons } from "@/constants";
 import { useNightMode } from "@/lib/theme";
 import { Tabs } from "expo-router";
 import { Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const tabs = [
-  { name: "home", title: "Home", icon: icons.home },
-  { name: "rides", title: "Rides", icon: icons.list },
-  { name: "chat", title: "Chat", icon: icons.chat },
-  { name: "profile", title: "Profile", icon: icons.profile },
+const getTabs = (t: ReturnType<typeof useT>) => [
+  { name: "home", title: t.home, icon: icons.home },
+  { name: "rides", title: t.rides, icon: icons.list },
+  { name: "chat", title: t.chat, icon: icons.chat },
+  { name: "profile", title: t.profile, icon: icons.profile },
 ];
 
 export default function Layout() {
+  const t = useT();
+  const tabs = getTabs(t);
   const insets = useSafeAreaInsets();
   const night = useNightMode();
 
@@ -19,11 +22,13 @@ export default function Layout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneStyle: { direction: t.dir },
         tabBarShowLabel: false,
         tabBarLabelPosition: "below-icon",
         tabBarIconStyle: styles.iconSlot,
         tabBarStyle: {
           ...styles.bar,
+          direction: t.dir,
           backgroundColor: night ? "#243543" : "#333333",
           bottom: Math.max(insets.bottom, 16),
         },

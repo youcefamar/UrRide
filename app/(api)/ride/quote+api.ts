@@ -1,3 +1,4 @@
+import { inAlgeria } from "@/lib/area.server";
 import { getSql } from "@/lib/database";
 import { requireSession } from "@/lib/session.server";
 import { generateMarkersFromData } from "@/lib/map";
@@ -11,6 +12,8 @@ export async function POST(request: Request) {
   if (!validPoint(pickup) || !validPoint(destination)) {
     return Response.json({ error: "Invalid route" }, { status: 400 });
   }
+  if (!inAlgeria(pickup) || !inAlgeria(destination))
+    return Response.json({ error: "OUTSIDE_DZ" }, { status: 400 });
   const sql = getSql();
   const data =
     await sql`SELECT id, first_name,last_name,profile_image_url,car_image_url,car_seats,rating

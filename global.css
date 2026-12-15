@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@media (min-width: 760px) {
+  #root { max-inline-size: 1000px; margin-inline: auto; }
+}
+html[lang="ar"] body { font-family: Tahoma, Arial, sans-serif; letter-spacing: normal; }

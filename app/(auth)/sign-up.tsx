@@ -1,3 +1,6 @@
+import { Text } from "@/components/Text";
+import { useT, notify } from "@/lib/language";
+import LanguagePicker from "@/components/LanguagePicker";
 import { useAuthAction } from "@/lib/useAuthAction";
 import { useState } from "react";
 import OAuth from "@/components/OAuth";
@@ -7,9 +10,10 @@ import { useSignUp } from "@clerk/expo/legacy";
 import InputField from "@/components/InputField";
 import ReactNativeModal from "react-native-modal";
 import CustomButton from "@/components/CustomButton";
-import { Alert, Image, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 
 const SignUp = () => {
+  const t = useT();
   const { isLoaded, signUp, setActive } = useSignUp();
   const action = useAuthAction();
 
@@ -48,11 +52,8 @@ const SignUp = () => {
         ...verification,
         state: "pending",
       });
-    } catch (err: any) {
-      Alert.alert(
-        "Error",
-        err?.errors?.[0]?.longMessage || err?.message || "Failed to sign up",
-      );
+    } catch {
+      notify(t.signupError);
     }
   };
 
@@ -69,17 +70,14 @@ const SignUp = () => {
       } else {
         setVerification({
           ...verification,
-          error: "Verification Failed",
+          error: t.codeError,
           state: "pending",
         });
       }
-    } catch (err: any) {
+    } catch {
       setVerification({
         ...verification,
-        error:
-          err?.errors?.[0]?.longMessage ||
-          err?.message ||
-          "Verification failed",
+        error: t.codeError,
         state: "pending",
       });
     }
@@ -87,31 +85,41 @@ const SignUp = () => {
 
   return (
     <ScrollView className="flex-1 bg-white dark:bg-night-page">
-      <View className="flex-1 bg-white dark:bg-night-page">
-        <View className="relative w-full h-[250px]">
-          <Image source={images.signUpCar} className="z-0 w-full h-[250px]" />
-          <Text className="text-2xl text-black font-JakartaSemiBold absolute bottom-5 left-5">
-            Create Your Account
+      <View
+        style={{ width: "100%", maxWidth: 540, alignSelf: "center" }}
+        className="flex-1 bg-white dark:bg-night-page"
+      >
+        <View className="relative w-full h-[210px]">
+          <Image
+            source={images.signUpCar}
+            style={{ width: "100%", height: 210 }}
+            resizeMode="cover"
+          />
+          <Text className="text-2xl text-black font-JakartaSemiBold absolute bottom-5 start-5">
+            {t.signUp}
           </Text>
         </View>
         <View className="p-5">
+          <LanguagePicker />
           <InputField
-            label="Name"
-            placeholder="Enter Your Name"
+            label={t.name}
+            placeholder={t.name}
             icon={icons.person}
             value={form.name}
             onChangeText={(value) => setform({ ...form, name: value })}
           />
           <InputField
-            label="Email"
-            placeholder="Enter Your Email"
+            label={t.email}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            placeholder={t.email}
             icon={icons.email}
             value={form.email}
             onChangeText={(value) => setform({ ...form, email: value })}
           />
           <InputField
-            label="Password"
-            placeholder="Enter Your Password"
+            label={t.password}
+            placeholder={t.password}
             icon={icons.lock}
             secureTextEntry={true}
             value={form.password}
@@ -119,7 +127,7 @@ const SignUp = () => {
           />
 
           <CustomButton
-            title="Sign Up"
+            title={t.signUp}
             disabled={!isLoaded || action.busy}
             onPress={() => action.run(onSignUpPress)}
             className="mt-6"
@@ -132,8 +140,12 @@ const SignUp = () => {
             href="/sign-in"
             className="text-lg text-center text-general-200 dark:text-night-muted mt-6"
           >
-            <Text>Already have an account? </Text>
-            <Text className="text-primary-500 dark:text-blue-300">LogIn</Text>
+            <Text className="text-center">
+              {t.haveAccount}{" "}
+              <Text className="text-primary-500 dark:text-blue-300">
+                {t.signIn}
+              </Text>
+            </Text>
           </Link>
         </View>
 
@@ -144,18 +156,21 @@ const SignUp = () => {
               setVerification({ state: "default", error: "", code: "" });
           }}
         >
-          <View className="bg-white dark:bg-night-page px-7 py-9 rounded-2xl min-h-[300px]">
+          <View
+            style={{ direction: t.dir }}
+            className="bg-white dark:bg-night-page px-7 py-9 rounded-2xl min-h-[300px]"
+          >
             <Text className="text-2xl font-JakartaExtraBold mb-2 dark:text-white">
-              verification
+              {t.verify}
             </Text>
             <Text className="font-Jakarta mb-5 dark:text-white">
-              We've sent a verification code to {form.email}
+              {t.sent} {t.ltr(form.email)}
             </Text>
 
             <InputField
-              label="code"
+              label={t.code}
               icon={icons.lock}
-              placeholder="12345"
+              placeholder={t.code}
               value={verification.code}
               keyboardType="numeric"
               onChangeText={(code) =>
@@ -170,7 +185,7 @@ const SignUp = () => {
             )}
 
             <CustomButton
-              title="Verify Email"
+              title={t.verify}
               disabled={!isLoaded || action.busy}
               onPress={() => action.run(onPressVerify)}
               className="mt-5 bg-success-500"
@@ -182,7 +197,7 @@ const SignUp = () => {
                   setVerification({ state: "default", error: "", code: "" });
               }}
             >
-              Cancel
+              {t.cancel}
             </Text>
           </View>
         </ReactNativeModal>

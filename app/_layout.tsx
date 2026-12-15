@@ -1,7 +1,10 @@
+import { useDemo } from "@/lib/demo";
+import { useRestoreLanguage, useT } from "@/lib/language";
+import { View } from "react-native";
 import "../global.css";
 import "react-native-reanimated";
-import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { useEffect, useRef } from "react";
+import { Stack, LocaleProvider, router } from "expo-router";
 import { useFonts } from "expo-font";
 import { tokenCache } from "@/lib/auth";
 import * as SplashScreen from "expo-splash-screen";
@@ -14,7 +17,10 @@ const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const ready = useRestoreTheme();
+  const localeReady = useRestoreLanguage();
+  const themeReady = useRestoreTheme();
+  const ready = themeReady && localeReady;
+  const { dir } = useT();
   const night = useNightMode();
   const [loaded] = useFonts({
     "Jakarta-Bold": require("../assets/fonts/PlusJakartaSans-Bold.ttf"),
@@ -45,22 +51,42 @@ export default function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <StatusBar style={night ? "light" : "dark"} />
-      <SessionRoutes />
+      <LocaleProvider direction={dir}>
+        <View style={{ flex: 1, direction: dir }}>
+          <SessionRoutes />
+        </View>
+      </LocaleProvider>
     </ClerkProvider>
   );
 }
 
 function SessionRoutes() {
   const { isLoaded, isSignedIn } = useAuth();
-  if (!isLoaded) return null;
+  const { dir } = useT();
+  const demo = useDemo((s) => s.account);
+  const active = !!demo || !!isSignedIn;
+  const wasActive = useRef(active);
+  useEffect(() => {
+    // Navigate after the new session's protected screens have mounted.
+    if (wasActive.current === active) return;
+    wasActive.current = active;
+    const frame = requestAnimationFrame(() =>
+      router.replace(active ? "/(root)/(tabs)/home" : "/(auth)/welcome"),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+  if (!isLoaded && !demo && process.env.EXPO_PUBLIC_PASSENGER_PREVIEW !== "1")
+    return null;
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{ contentStyle: { direction: dir }, animation: "fade" }}
+    >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Protected guard={!isSignedIn}>
+      <Stack.Protected guard={!active}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={!!isSignedIn}>
+      <Stack.Protected guard={active}>
         <Stack.Screen name="(root)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Screen name="+not-found" />

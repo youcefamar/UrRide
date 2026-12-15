@@ -1,3 +1,4 @@
+import { useDemo, demoApi } from "./demo";
 import { useClerk } from "@clerk/expo";
 import { useFocusEffect } from "expo-router";
 import { useState, useCallback } from "react";
@@ -10,10 +11,12 @@ export class ApiError extends Error {
 
 export function useApi() {
   const clerk = useClerk();
+  const demo = useDemo((s) => s.account);
   return useCallback(
     async (url: string, options?: RequestInit) => {
       if (!url.startsWith("/(api)/"))
         throw new Error("Expected a local API route");
+      if (demo) return demoApi(url, options);
       const token = await clerk.session?.getToken();
       if (!token) throw new Error("Sign in required");
       const headers = new Headers(options?.headers);
@@ -23,7 +26,7 @@ export function useApi() {
       if (!response.ok) throw new ApiError(response.status);
       return response.json();
     },
-    [clerk],
+    [clerk, demo],
   );
 }
 

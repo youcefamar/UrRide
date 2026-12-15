@@ -71,10 +71,17 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 ### 2. Localize the rider experience
 
-- [ ] Add English, Français and العربية. Default to English on first launch and fall back to English for missing translations. Keep language and night mode independent.
-- [ ] Translate onboarding, sign-in, Profile, search, rides, booking, alerts, errors and empty states. Include every later feature in all three languages when it ships.
-- [ ] Support Arabic right-to-left layout, directional icons and readable mixed-script addresses, phone numbers and fares. Keep geographic map orientation unchanged. Test whether a reload is required when switching direction.
-- [ ] Request place results in the selected language and restrict destinations to Algeria. Validate supported pickup and drop-off areas on the server. Support +213 phone display and local date, time and DZD formatting.
+- [x] Add English, Français and العربية. Default to English on first launch and fall back to English for missing translations. Keep language and night mode independent.
+- [x] Translate onboarding, sign-in, Profile, search, rides, booking, alerts, errors and empty states. Include every later feature in all three languages when it ships.
+- [x] Support Arabic right-to-left layout, directional icons and readable mixed-script addresses, phone numbers and fares. Keep geographic map orientation unchanged. Test whether a reload is required when switching direction.
+- [x] Request place results in the selected language and restrict destinations to Algeria. Validate supported pickup and drop-off areas on the server. Support +213 phone display and local date, time and DZD formatting.
+- [x] Add new and returning passenger demos for local testing. Both use the same Algiers trip and keep rides in memory.
+
+**Web verification** — A production-mode preview with simulated passengers reached cash confirmation at 375 and 1280 pixels in Arabic, French and English. Each showed 330 DZD. Switching from Arabic to French in night mode updated direction immediately. Both preferences survived a reload. The server returned the saved language and direction. Exiting the new-rider demo and opening the returning rider restored the correct history and kept Arabic selected.
+
+**Tests** — TypeScript, `npm run test:locale`, `npm run test:rides` and `npm run test:cash` passed. The database test used local PostgreSQL and mocked Places and directions responses.
+
+**Device check pending** — Verify native text input, map labels, preferences after a cold start and live Places results on an authenticated phone. The [service boundary](algeria-boundary.md) is approximate near borders and the coast.
 
 **Pass when** the same ride can be booked in all three languages with identical pricing. Restarting preserves language and appearance. Arabic layouts and longer French labels fit small screens.
 

@@ -71,6 +71,7 @@ declare interface ButtonProps extends TouchableOpacityProps {
 }
 
 declare interface GoogleInputProps {
+    onEditingChange?: (editing:boolean)=>void;
     icon?: import("react-native").ImageSourcePropType;
     initialLocation?: string;
     containerStyle?: string;

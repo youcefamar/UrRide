@@ -1,5 +1,8 @@
-import { useUser } from "@clerk/expo";
-import { ActivityIndicator, FlatList, Image, Text, View } from "react-native";
+import { Text } from "@/components/Text";
+import { usePassenger } from "@/lib/demo";
+import { useT } from "@/lib/language";
+
+import { ActivityIndicator, FlatList, Image, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import RideCard from "@/components/RideCard";
@@ -8,7 +11,8 @@ import { useFetch } from "@/lib/fetch";
 import { Ride } from "@/types/type";
 
 const Rides = () => {
-  const { user } = useUser();
+  const t = useT();
+  const user = usePassenger();
 
   const {
     data: recentRides,
@@ -22,7 +26,9 @@ const Rides = () => {
       <FlatList
         data={recentRides ?? []}
         renderItem={({ item }) => <RideCard ride={item} />}
-        keyExtractor={(item, index) => (item as any)?.ride_id?.toString() ?? index.toString()}
+        keyExtractor={(item, index) =>
+          (item as any)?.ride_id?.toString() ?? index.toString()
+        }
         className="px-5"
         keyboardShouldPersistTaps="handled"
         refreshing={loading}
@@ -36,12 +42,12 @@ const Rides = () => {
               <>
                 <Image
                   source={images.noResult}
-                  className="w-40 h-40"
-                  alt="No recent rides found"
+                  style={{ width: 100, height: 100 }}
+                  alt={t.empty}
                   resizeMode="contain"
                 />
                 <Text className="text-sm dark:text-white">
-                  {error ? `Failed to load rides: ${error}` : "No recent rides found"}
+                  {error ? t.historyError : t.empty}
                 </Text>
               </>
             ) : (
@@ -51,7 +57,9 @@ const Rides = () => {
         )}
         ListHeaderComponent={
           <>
-            <Text className="text-2xl font-JakartaBold my-5 dark:text-white">All Rides</Text>
+            <Text className="text-2xl font-JakartaBold my-5 dark:text-white">
+              {t.all}
+            </Text>
           </>
         }
       />
