@@ -34,6 +34,8 @@ export async function POST(request: Request) {
   const { metres, seconds, fare, available } = result;
   // Only store validated route fields. All price and driver data comes from the server.
   const route = JSON.stringify({
+    line: result.line,
+    approaches: Object.fromEntries(available.map((d) => [d.id, d.approach])),
     from: pickup.address.trim(),
     to: destination.address.trim(),
     fromLat: pickup.latitude,
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
     VALUES (${user}, ${route}::text::jsonb, ${JSON.stringify(available.map((d) => d.id))}::text::jsonb, ${fare}, ${metres}, ${seconds}, ${rates.version})
     RETURNING id, expires_at, gen_random_uuid() AS request_id`;
   return Response.json({
-    data: available.map((driver) => ({
+    data: available.map(({ approach, ...driver }) => ({
       ...driver,
       quoteId: quote.id,
       requestId: quote.request_id,

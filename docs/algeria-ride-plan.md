@@ -101,8 +101,14 @@ If routing fails, show a retry action and disable booking. Never use the minimum
 
 ### 4. Show the approaching driver and trip progress
 
-- [ ] Animate the simulated driver along the road route. Show the vehicle, plate, pickup countdown, arrival and trip progress. Clearly identify simulated data.
-- [ ] Handle stale positions, offline periods and location permission denial. Keep a manual pickup option. Stop location updates after completion or cancellation.
+- [x] Animate the simulated driver along the road route. Show the vehicle, plate, pickup countdown, arrival and trip progress. Clearly identify simulated data.
+- [x] Handle stale positions, offline periods and location permission denial. Keep a manual pickup option. Stop location updates after completion or cancellation.
+
+**Implementation** — The simulator follows the selected driver's route to pickup and then the passenger route to drop-off. A 12× clock drives the vehicle marker, countdown and trip percentage. It pauses for the rider to start the trip. A missing route, a failed refresh or a sample over 18 seconds old hides the car. [Local test steps and route attribution](repository-setup.md#follow-a-simulated-driver).
+
+**Checked** — The production-mode preview covered marker movement, offline recovery, reload and completion at 375 and 1280 pixels in Arabic, French and English. The full Arabic demo ran through timed arrival and drop-off. PostgreSQL integration tests verified selection of pickup and passenger routes and removal of tracking data from the completed ride response.
+
+**Device check pending** — Test native map rendering, permission denial, manual pickup and reconnect on a physical iPhone with live service credentials.
 
 **Pass when** the rider can follow one driver from acceptance to drop-off, reconnect without duplicate markers and see an honest unavailable state when tracking stops.
 

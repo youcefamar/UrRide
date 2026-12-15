@@ -1,3 +1,4 @@
+import roads from "./algiers-demo.json";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { isActive, transition } from "./trip";
@@ -129,7 +130,21 @@ export async function demoApi(path: string, options?: RequestInit) {
     await saveDemo(account, rides);
   }
   if (path === "/(api)/driver") return { data: [driver] };
-  if (path === "/(api)/ride/demo-" + account) return { data: rides };
+  if (path === "/(api)/ride/demo-" + account)
+    return {
+      data: rides.map((r) => {
+        if (!r.demoLegStart || !isActive(r.ride_status)) return r;
+        const trip = r.ride_status === "inProgress";
+        return {
+          ...r,
+          simulation: {
+            elapsed: (Date.now() - r.demoLegStart) / 1000,
+            line: roads[trip ? 1 : 0],
+            seconds: trip ? 900 : 240,
+          },
+        };
+      }),
+    };
   const body = JSON.parse(String(options?.body || "{}"));
   if (path === "/(api)/ride/quote")
     return {
@@ -150,7 +165,13 @@ export async function demoApi(path: string, options?: RequestInit) {
     const ride = rides.find((r) => r.ride_id === body.rideId);
     const change = ride && transition(ride.ride_status, body, true);
     if (!ride || !change) throw Error("STATE_CONFLICT");
-    const updated = { ...ride, ...change };
+    const updated = {
+      ...ride,
+      ...change,
+      demoLegStart: ["accepted", "inProgress"].includes(change.ride_status)
+        ? Date.now()
+        : ride.demoLegStart,
+    };
     await saveDemo(
       account,
       rides.map((r) => (r === ride ? updated : r)),

@@ -1,3 +1,4 @@
+import Tracking from "./Tracking";
 import { useState, useRef } from "react";
 import { Pressable, View, ActivityIndicator } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -10,10 +11,12 @@ import type { Ride } from "@/types/type";
 
 export default function ActiveRide({
   ride,
+  received,
   refresh,
   offline,
 }: {
   ride: Ride;
+  received: number;
   refresh: () => Promise<void>;
   offline: boolean;
 }) {
@@ -115,6 +118,27 @@ export default function ActiveRide({
           <Text className="text-emerald-50 mt-3">{t.timeoutHint}</Text>
         )}
       </View>
+      {step > 0 && (__DEV__ || demo) && (
+        <Tracking
+          ride={ride}
+          received={received}
+          offline={offline}
+          paused={cancel || busy}
+          advance={change}
+        />
+      )}
+      {step === 3 && !cancel && (__DEV__ || demo) && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => change(next)}
+          className="mx-5 my-3 bg-emerald-700 rounded-xl items-center p-3"
+        >
+          <Text className="text-white font-JakartaBold text-center">
+            {t.startTrip}
+          </Text>
+        </Pressable>
+      )}
       <View className="px-5 py-3">
         <View className="flex-row items-center justify-between gap-2 mb-4">
           <View className="flex-1">
@@ -169,7 +193,7 @@ export default function ActiveRide({
           <>
             {canCancel(status) &&
               action(t.cancelRide, () => setCancel(true), true)}
-            {(__DEV__ || demo) && (
+            {step !== 3 && (__DEV__ || demo) && (
               <View className="border-t border-slate-200 pt-3">
                 <Text className="text-slate-500 dark:text-night-muted">
                   {t.simulator}
@@ -181,7 +205,7 @@ export default function ActiveRide({
                   className="bg-emerald-700 rounded-xl items-center p-3 mt-2"
                 >
                   <Text className="text-white font-JakartaBold text-center">
-                    {t.advance} · {t[next]}
+                    {t.advance + " · " + t[next]}
                   </Text>
                 </Pressable>
                 {step === 0 &&

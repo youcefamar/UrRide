@@ -23,6 +23,7 @@ module.exports = async function migrateCash(sql) {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_one_quote ON rides(quote_id)`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS rides_one_request ON rides(user_id,request_id)`;
   await sql`ALTER TABLE rides ADD COLUMN IF NOT EXISTS cancellation_reason text,
+    ADD COLUMN IF NOT EXISTS simulated_leg_start timestamptz,
     ADD COLUMN IF NOT EXISTS cancelled_by text`;
   await sql`CREATE OR REPLACE FUNCTION expire_requests() RETURNS void LANGUAGE sql AS $expire$
     UPDATE rides SET ride_status='cancelled',payment_status='void',

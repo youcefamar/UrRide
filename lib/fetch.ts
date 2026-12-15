@@ -53,6 +53,7 @@ export const useFetch = <T>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [received, setReceived] = useState(0);
   const generation = useRef(0);
   const fetching = useRef(false);
   const fetchData = useCallback(
@@ -63,8 +64,10 @@ export const useFetch = <T>(
       const id = ++generation.current;
       if (!quiet) setLoading(true);
 
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
       try {
-        const result = await fetchAPI(url);
+        const result = await fetchAPI(url, { signal: controller.signal });
         if (result?.error) {
           throw new Error(
             typeof result.error === "string"
@@ -73,12 +76,14 @@ export const useFetch = <T>(
           );
         }
         if (id !== generation.current) return;
+        setReceived(Date.now());
         setError(null);
         setData(result?.data !== undefined ? result.data : result);
       } catch (err) {
         if (id !== generation.current) return;
         setError((err as Error).message);
       } finally {
+        clearTimeout(timeout);
         if (id === generation.current) {
           fetching.current = false;
           setLoading(false);
@@ -113,5 +118,5 @@ export const useFetch = <T>(
       };
     }, [poll, watch, fetchData, loading]),
   );
-  return { data, loading, error, refetch: () => fetchData() };
+  return { data, loading, error, received, refetch: () => fetchData() };
 };

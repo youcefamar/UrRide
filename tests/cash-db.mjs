@@ -68,11 +68,19 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
     delete globalThis.cashTestSql;
   });
   process.env.GOOGLE_DIRECTIONS_KEY = "mock";
-  t.mock.method(globalThis, "fetch", async () =>
+  t.mock.method(globalThis, "fetch", async (url) =>
     Response.json({
       status: "OK",
       routes: [
-        { legs: [{ duration: { value: 900 }, distance: { value: 5000 } }] },
+        {
+          overview_polyline: {
+            points:
+              new URL(url).searchParams.get("origin") === "36.77,3.06"
+                ? "ride-leg"
+                : "pickup-leg",
+          },
+          legs: [{ duration: { value: 900 }, distance: { value: 5000 } }],
+        },
       ],
     }),
   );
@@ -188,13 +196,22 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   assert.equal((await update("arriving", "arrived")).status, 200);
   const restored = await (await history(req({}), { id: "rider" })).json();
   assert.equal(restored.data[0].ride_status, "arrived");
+  assert.equal(restored.data[0].simulation.line, "pickup-leg");
+  assert.equal(restored.data[0].simulation.seconds, 900);
   assert.equal((await update("arrived", "inProgress")).status, 200);
   assert.equal(
     (await update("inProgress", "cancelled", "waitTooLong")).status,
     409,
   );
+  const underway = await (await history(req({}), { id: "rider" })).json();
+  assert.equal(underway.data[0].simulation.line, "ride-leg");
+  assert.ok(underway.data[0].simulation.elapsed >= 0);
   const completed = await (await update("inProgress", "completed")).json();
   assert.equal(completed.data.payment_status, "due");
+  assert.equal(
+    (await (await history(req({}), { id: "rider" })).json()).data[0].simulation,
+    null,
+  );
   assert.equal((await update("completed", "accepted")).status, 409);
   const concurrent = await Promise.all([book(), book()]);
   assert.deepEqual(concurrent.map((r) => r.status).sort(), [201, 409]);

@@ -166,3 +166,36 @@ test("signed sessions, identity binding and invalid fares", async (t) => {
     );
   }
 });
+
+import { road, position, playback, clockText } from "../lib/tracking.ts";
+import demoLegs from "../lib/algiers-demo.json" with { type: "json" };
+test("Algiers road geometry, continuous pickup and distance-weighted motion", () => {
+  const [approach, ride] = demoLegs.map(road);
+  assert.ok(approach.total > 1100 && approach.total < 1400);
+  assert.ok(ride.total > 3800 && ride.total < 4300);
+  assert.deepEqual(position(approach, 1), position(ride, 0));
+  assert.deepEqual(position(ride, -1), ride.points[0]);
+  assert.deepEqual(position(ride, 2), ride.points.at(-1));
+  const first = position(ride, 0),
+    mid = position(ride, 0.5);
+  assert.notEqual(first.latitude, mid.latitude);
+  const uneven = {
+    points: [0, 1, 10].map((latitude) => ({ latitude, longitude: 0 })),
+    lengths: [0, 1, 10],
+    total: 10,
+  };
+  assert.equal(position(uneven, 0.5).latitude, 5);
+  for (const bad of [null, [], [""], "fake", "??", "_"])
+    assert.equal(road(bad), null);
+});
+test("tracking resumes from the leg clock and refuses stale samples", () => {
+  assert.equal(playback("accepted", 0, 240, 3000).advance, "arriving");
+  assert.equal(playback("arriving", 10, 240, 0).fraction, 0.5);
+  assert.equal(playback("arriving", 0, 240, 10000).remaining, 120);
+  assert.equal(playback("arriving", 20, 240, 0).advance, "arrived");
+  assert.equal(playback("arrived", 0, 240, 0).remaining, 0);
+  assert.equal(playback("inProgress", 75, 900, 0).advance, "completed");
+  assert.equal(playback("inProgress", 50, 900, 18001), null);
+  assert.equal(playback("accepted", 0, 0, 0), null);
+  assert.equal(clockText(240), "04:00");
+});

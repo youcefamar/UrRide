@@ -50,6 +50,8 @@ declare interface Ride {
     fare_dzd: number | null;
     payment_method: "cash" | null;
     ride_status: string | null;
+    simulation?: { elapsed: number; line: string | string[] | null; seconds: number | null } | null;
+    demoLegStart?: number;
     cancellation_reason?: string | null;
     payment_status: string;
     driver_id: number;

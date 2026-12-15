@@ -14,7 +14,16 @@ export async function GET(request: Request, params: { id: string }) {
     await sql`SELECT expire_requests()`;
     const response = await sql`
         SELECT
-            rides.ride_id,
+            rides.ride_id,rides.driver_id,
+            CASE WHEN rides.ride_status IN ('accepted','arriving','arrived','inProgress')
+                AND rides.simulated_leg_start IS NOT NULL THEN
+              json_build_object(
+                'elapsed',extract(epoch FROM now()-rides.simulated_leg_start),
+                'line',CASE WHEN rides.ride_status='inProgress' THEN q.route->>'line'
+                  ELSE q.route->'approaches'->(rides.driver_id::text)->>'line' END,
+                'seconds',CASE WHEN rides.ride_status='inProgress' THEN q.duration_s
+                  ELSE (q.route->'approaches'->(rides.driver_id::text)->>'seconds')::int END
+              ) END AS simulation,
             rides.origin_address,
             rides.destination_address,
             rides.origin_latitude,
@@ -38,6 +47,7 @@ export async function GET(request: Request, params: { id: string }) {
             ) AS driver 
         FROM 
             rides
+        LEFT JOIN ride_quotes q ON q.id=rides.quote_id
         INNER JOIN
             drivers ON rides.driver_id = drivers.id
         WHERE 

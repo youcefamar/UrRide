@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     // Match the previous state so concurrent taps and stale clients cannot skip a stop.
     const [updated] =
       await sql`UPDATE rides SET ride_status=${change.ride_status},
+ simulated_leg_start=CASE WHEN ${change.ride_status} IN ('accepted','inProgress') THEN now() ELSE simulated_leg_start END,
  cancellation_reason=${change.cancellation_reason},cancelled_by=${change.cancelled_by},
  payment_status=CASE WHEN ${change.ride_status}='cancelled' THEN 'void' ELSE payment_status END
  WHERE ride_id=${body.rideId} AND user_id=${user} AND ride_status=${body.expected}

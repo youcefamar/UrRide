@@ -40,6 +40,7 @@ const Home = () => {
     userLatitude,
     userLongitude,
   } = useLocationStore();
+  const list = useRef<FlatList<Ride>>(null);
   const map = useRef<MapView>(null);
   const night = useNightMode();
 
@@ -55,6 +56,7 @@ const Home = () => {
       return;
     }
     await signOut();
+    useLocationStore.setState(useLocationStore.getInitialState());
   };
 
   const [locationError, setLocationError] = useState<
@@ -63,11 +65,17 @@ const Home = () => {
 
   const {
     data: recentRides,
+    received,
     loading,
     error,
     refetch,
   } = useFetch<Ride[]>(user?.id ? `/(api)/ride/${user.id}` : null, watchTrips);
   const active = recentRides?.find((r) => isActive(r.ride_status));
+  const stage = active?.ride_status;
+  useEffect(() => {
+    if (stage === "inProgress" || stage === "accepted" || stage === "requested")
+      list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [stage]);
   const latest = recentRides?.[0];
   const terminal =
     latest && tripLabel(latest.ride_status, latest.cancellation_reason);
@@ -77,8 +85,10 @@ const Home = () => {
       setUserLocation(places[0]);
       return;
     }
+    let cancelled = false;
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
+      if (cancelled) return;
       if (status !== "granted") {
         setLocationError("allow");
         return;
@@ -91,6 +101,7 @@ const Home = () => {
         longitude: location.coords?.longitude,
       }).catch(() => []);
 
+      if (cancelled || useLocationStore.getState().userAddress) return;
       const loc = address?.[0];
       const formattedAddress = loc
         ? [loc.name, loc.city || loc.region].filter(Boolean).join(", ")
@@ -101,7 +112,12 @@ const Home = () => {
         longitude: location.coords?.longitude,
         address: formattedAddress,
       });
-    })().catch(() => setLocationError("noLocation"));
+    })().catch(() => {
+      if (!cancelled) setLocationError("noLocation");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [setUserLocation, demo]);
 
   const handleDestinationPress = (location: {
@@ -117,6 +133,7 @@ const Home = () => {
   return (
     <SafeAreaView className="flex-1 bg-general-500 dark:bg-night-page">
       <FlatList
+        ref={list}
         data={recentRides?.filter((r) => r !== active).slice(0, 5)}
         renderItem={({ item }) => <RideCard ride={item} />}
         keyExtractor={(item, index) =>
@@ -183,6 +200,7 @@ const Home = () => {
               <ActiveRide
                 key={active.ride_id}
                 ride={active}
+                received={received}
                 refresh={refetch}
                 offline={!!error}
               />
@@ -229,10 +247,21 @@ const Home = () => {
                     }}
                   >
                     <View className="h-[288px] rounded-[22px] overflow-hidden justify-center bg-emerald-50 dark:bg-night-field">
-                      {locationError ? (
-                        <Text className="text-center px-8 dark:text-white">
-                          {locationError && t[locationError]}
-                        </Text>
+                      {locationError && userLatitude == null ? (
+                        <View className="items-center px-6 gap-4">
+                          <Text className="text-center dark:text-white">
+                            {t[locationError]}
+                          </Text>
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            onPress={() => router.push("/(root)/find-ride")}
+                            className="bg-emerald-700 p-3 rounded-xl"
+                          >
+                            <Text className="text-white text-center font-JakartaBold">
+                              {t.manualPickup}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
                       ) : (
                         <Map mapRef={map} />
                       )}

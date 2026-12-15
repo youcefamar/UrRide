@@ -53,6 +53,7 @@ async function directions(from: Coords, to: Coords) {
   )
     throw new Error("No route");
   return {
+    line: data.routes[0].overview_polyline?.points as string | undefined,
     metres: leg.distance?.value as number,
     seconds: leg.duration.value as number,
   };
@@ -63,15 +64,22 @@ export async function priceRoute<T extends Coords>(
   destination: Point,
   drivers: T[],
 ) {
-  const { metres, seconds } = await directions(pickup, destination);
+  const { metres, seconds, line } = await directions(pickup, destination);
   const fare = fareDzd(metres, seconds);
   const pickups = await Promise.allSettled(
     drivers.map(async (driver) => {
       const approach = await directions(driver, pickup);
-      return { ...driver, pickupMinutes: Math.ceil(approach.seconds / 60) };
+      return {
+        ...driver,
+        ...(approach.line
+          ? { approach: { line: approach.line, seconds: approach.seconds } }
+          : {}),
+        pickupMinutes: Math.ceil(approach.seconds / 60),
+      };
     }),
   );
   return {
+    line,
     metres,
     seconds,
     fare,

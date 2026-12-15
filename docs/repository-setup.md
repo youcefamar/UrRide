@@ -26,11 +26,19 @@ For an isolated local web export only, set EXPO_PUBLIC_PASSENGER_PREVIEW=1 durin
 ## Try ride status and cancellation
 
 1. Run `npm run db:up` to migrate local PostgreSQL and `npm run iphone` to start Expo Go.
-2. Confirm a ride. Home shows the current status. Under **Driver simulation**, choose **Next step** to accept within two minutes. Continue to arrival, pickup and completion. Payment stays due at drop-off.
+2. Confirm a ride. Home shows the current status. Under **Driver simulation**, choose **Next step** to accept within two minutes. Watch the approach, then choose **Start ride** at pickup. The simulator drives to the destination. Payment stays due at drop-off.
 3. Reload after acceptance and reopen the same account. A signed-in rider resumes from PostgreSQL. Demo accounts restore only their own local active ride.
 4. On another trip choose **Cancel ride** and a reason before pickup. The trip appears in history with no cash due. To test an unanswered request, wait two minutes or use **No driver available** for an immediate refusal.
 
 Server-side simulator actions require a development server and a loopback database. The isolated web preview simulates locally. Production riders can cancel their own trip before pickup. No driver dispatch service is connected yet. The server expires unanswered requests on ride API activity. The active view polls every six seconds while focused and checks again on foregrounding.
+
+## Follow a simulated driver
+
+Use a new booking after running the migration. Tracking needs a route and a leg start time. Old bookings may only have fares. The demo replays a fixed Algiers road route from [OSRM](https://project-osrm.org/) using © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Its fictional vehicle, plate, fare and durations are for testing. Signed-in local bookings use the directions geometry captured with the quote.
+
+The simulator runs at 12× speed. Its countdown shows simulated minutes and seconds. Expect 20 seconds for the demo pickup and 75 seconds for the passenger leg. Keep Home open for automatic transitions. Returning to Home recovers elapsed time from the saved leg start. The simulator waits at pickup for **Start ride**. The development buttons let you skip ahead.
+
+To test interruptions, disable connectivity during the approach and reconnect. The car should disappear when offline or stale and then resume with one marker. A sample older than 18 seconds is hidden. Cancellation or completion removes the tracking view. On a signed-in device deny location access, use **Set pickup manually** and select both addresses. Map tiles and live place search require connectivity.
 
 ## Cash booking checks
 

@@ -80,11 +80,16 @@ const Map = ({
       style={{ width: "100%", height: "100%", direction: "ltr" }}
       tintColor={night ? "#55DEAA" : "#07835C"}
       mapType={Platform.OS === "ios" && !night ? "mutedStandard" : "standard"}
-      showsMyLocationButton={!mapRef}
+      showsMyLocationButton={false}
       initialRegion={region}
-      showsUserLocation={true}
+      showsUserLocation={false}
       userInterfaceStyle={night ? "dark" : "light"}
     >
+      <Marker
+        coordinate={{ latitude: userLatitude, longitude: userLongitude }}
+        title={t.from}
+        pinColor="#07835C"
+      />
       {(quotes ?? markers).map((marker) => (
         <Marker
           key={marker.id}
