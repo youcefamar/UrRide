@@ -102,6 +102,42 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
       body: JSON.stringify(body),
     });
   const { POST: search } = await import("../app/(api)/places+api.ts");
+  const favorites = await import("../app/(api)/saved-places+api.ts");
+  const point = { latitude: 34.8837, longitude: -1.3105, address: "تلمسان" };
+  const readPlaces = async (user = "rider") => {
+    const result = await favorites.GET(req({}, user));
+    assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+    return (await result.json()).data;
+  };
+  for (const body of [
+    { label: "invalid", place: point },
+    { label: "work", place: { ...point, address: " " } },
+    { label: "work", place: { ...point, latitude: 48.85, longitude: 2.35 } },
+    { label: "residence", place: null },
+  ])
+    assert.equal((await favorites.POST(req(body))).status, 400);
+  for (const label of ["residence", "work", "university"]) {
+    assert.equal(
+      (await favorites.POST(req({ label, place: point, user_id: "other" })))
+        .status,
+      200,
+    );
+  }
+  assert.deepEqual(await readPlaces("other"), []);
+  const updatedPoint = { latitude: 36.77, longitude: 3.06, address: "Alger" };
+  await favorites.POST(req({ label: "work", place: updatedPoint }));
+  await favorites.DELETE(req({ label: "work" }, "other"));
+  const shortcuts = await readPlaces();
+  assert.equal(shortcuts.length, 3);
+  assert.deepEqual(
+    shortcuts.find((p) => p.label === "work"),
+    { label: "work", ...updatedPoint },
+  );
+  await favorites.DELETE(req({ label: "work" }));
+  assert.deepEqual((await readPlaces()).map((p) => p.label).sort(), [
+    "residence",
+    "university",
+  ]);
   process.env.GOOGLE_PLACES_KEY = "test";
   for (const lang of ["ar", "fr", "en"]) {
     let params;

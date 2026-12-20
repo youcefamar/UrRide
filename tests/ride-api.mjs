@@ -144,6 +144,17 @@ test("signed sessions, identity binding and invalid fares", async (t) => {
     body: JSON.stringify({ rideId: 1, action: "rate", rating: 5 }),
   });
   assert.equal((await receipt.POST(anonymous)).status, 401);
+  const favorites = await import("../app/(api)/saved-places+api.ts");
+  for (const method of ["GET", "POST", "DELETE"]) {
+    assert.equal(
+      (
+        await favorites[method](
+          new Request("http://localhost/saved-places", { method }),
+        )
+      ).status,
+      401,
+    );
+  }
   const history = await import("../app/(api)/ride/[id]+api.ts");
   const create = await import("../app/(api)/ride/create+api.ts");
   assert.equal(

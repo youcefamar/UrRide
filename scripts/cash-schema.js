@@ -1,5 +1,12 @@
 // Shared by db:up (including fresh installations) and the migration checks.
 module.exports = async function migrateCash(sql) {
+  await sql`CREATE TABLE IF NOT EXISTS saved_places(
+    user_id text NOT NULL,
+    label text NOT NULL CHECK (label IN ('residence','work','university')),
+    address text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 512),
+    latitude double precision NOT NULL, longitude double precision NOT NULL,
+    PRIMARY KEY (user_id,label)
+  )`;
   await sql`CREATE TABLE IF NOT EXISTS push_devices(
     token text PRIMARY KEY, user_id text NOT NULL,
     lang text NOT NULL CHECK (lang IN ('en','fr','ar')),

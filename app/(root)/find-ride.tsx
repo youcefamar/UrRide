@@ -2,6 +2,10 @@ import { Text } from "@/components/Text";
 import { useT, notify } from "@/lib/language";
 import CustomButton from "@/components/CustomButton";
 import GoogleTextInput from "@/components/GoogleTextInput";
+import { PlaceShortcuts } from "@/components/SavedPlaces";
+import { useDemo } from "@/lib/demo";
+import { useFetch } from "@/lib/fetch";
+import type { SavedPlace } from "@/lib/savedPlaces";
 import RideLayout from "@/components/RideLayout";
 import { icons } from "@/constants";
 import { useLocationStore } from "@/store";
@@ -12,6 +16,10 @@ import { View } from "react-native";
 
 const FindRide = () => {
   const t = useT();
+  const demo = useDemo((s) => s.account);
+  const { data: places } = useFetch<SavedPlace[]>(
+    demo ? null : "/(api)/saved-places",
+  );
   const [editingOrigin, setEditingOrigin] = useState(false);
   const [editingDestination, setEditingDestination] = useState(false);
   const {
@@ -47,6 +55,9 @@ const FindRide = () => {
             textInputBackgroundColor="#f5f5f5"
             handlePress={(location) => setUserLocation(location)}
           />
+          {!!places?.length && !editingOrigin && (
+            <PlaceShortcuts places={places} onSelect={setUserLocation} />
+          )}
         </View>
 
         <View className="my-3">
@@ -61,6 +72,9 @@ const FindRide = () => {
             textInputBackgroundColor="transparent"
             handlePress={(location) => setDestinationLocation(location)}
           />
+          {!!places?.length && !editingDestination && (
+            <PlaceShortcuts places={places} onSelect={setDestinationLocation} />
+          )}
         </View>
 
         <CustomButton

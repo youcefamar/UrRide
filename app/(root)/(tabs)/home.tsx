@@ -21,6 +21,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import GoogleTextInput from "@/components/GoogleTextInput";
+import SavedPlaces from "@/components/SavedPlaces";
 import Map from "@/components/Map";
 import RideCard from "@/components/RideCard";
 import { icons, images } from "@/constants";
@@ -231,6 +232,12 @@ const Home = () => {
                   containerStyle="bg-white dark:bg-night-surface border border-gray-200 dark:border-night-line"
                   handlePress={handleDestinationPress}
                 />
+                {!demo && user?.id && (
+                  <SavedPlaces
+                    key={user.id}
+                    onSelect={handleDestinationPress}
+                  />
+                )}
 
                 <>
                   <Text className="text-xl font-JakartaBold mt-5 mb-3 dark:text-white">
