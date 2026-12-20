@@ -1,7 +1,3 @@
-<div align="center">
-      <h1> <img src="https://cdn-icons-png.flaticon.com/128/4277/4277508.png"><br/>UrRide</h1>
-     </div>
-
 # Description
 **UrRide** is a modern React Native-based mobile application that delivers seamless, full-featured ride-hailing capabilities. Users can search destinations, select from nearby drivers with real-time ETA and fare estimates, confirm bookings, pay the driver in cash at drop-off, and review trip history.
 
@@ -113,8 +109,4 @@ See [local setup and cash booking tests](docs/repository-setup.md).
 `npx expo start`
  
 #### If everything goes well, the app will be running at:
-Expo Go mobile app after configuring  
-
-      
-<!-- </> with 💛 by readMD (https://readmd.itsvg.in) -->
-    
+Expo Go mobile app after configuring
