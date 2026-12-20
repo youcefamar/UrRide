@@ -1,19 +1,27 @@
 import { router } from "expo-router";
-import { useFetch } from "@/lib/fetch";
-import { Pressable } from "react-native";
+import { useApi, useFetch } from "@/lib/fetch";
+import { pushSupported, syncPush } from "@/lib/push";
 import { Text } from "@/components/Text";
 import LanguagePicker from "@/components/LanguagePicker";
 import { formatPhone } from "@/lib/utils";
 import { useDemo, usePassenger } from "@/lib/demo";
-import { useT } from "@/lib/language";
+import { notify, useT } from "@/lib/language";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image, Platform, ScrollView, Switch, View } from "react-native";
+import {
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { setNightMode, useNightMode } from "@/lib/theme";
 
 export default function Profile() {
   const t = useT();
+  const api = useApi();
   const user = usePassenger();
   const demo = useDemo((s) => s.account);
   const { data } = useFetch<{ driver: { id: number } | null }>(
@@ -96,6 +104,31 @@ export default function Profile() {
           </View>
         </View>
 
+        {!demo && pushSupported && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              syncPush(api, t.lang, true).catch(() => notify(t.error, t.retry))
+            }
+            className="flex-row items-center rounded-2xl bg-white dark:bg-night-surface p-4 mb-6"
+          >
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-emerald-50 dark:bg-night-field">
+              <Ionicons
+                name="notifications-outline"
+                size={21}
+                color={night ? "#69E6B0" : "#087B50"}
+              />
+            </View>
+            <Text className="flex-1 mx-3 font-JakartaSemiBold text-base dark:text-white">
+              {t.tripAlerts}
+            </Text>
+            <Ionicons
+              name={t.rtl ? "chevron-back" : "chevron-forward"}
+              size={18}
+              color="#8493A2"
+            />
+          </Pressable>
+        )}
         <View className="mb-5">
           <Text className="font-JakartaBold mb-2 dark:text-white">
             {t.language}

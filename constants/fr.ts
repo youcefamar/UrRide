@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 export const fr: Messages = {
   language: "Langue",
+  tripAlerts: "Notifications de course",
   skip: "Passer",
   next: "Suivant",
   start: "Commencer",

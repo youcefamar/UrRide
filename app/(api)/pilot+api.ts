@@ -1,3 +1,4 @@
+import { notifyTrip } from "@/lib/push.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 import { inAlgeria } from "@/lib/area.server";
@@ -57,10 +58,12 @@ export async function POST(request: Request) {
     return fail(400);
   await sql`SELECT expire_requests()`;
   if (action === "collect") {
-    await sql`UPDATE rides r SET payment_status='paid',cash_collected_at=clock_timestamp(),cash_collected_by=d.id
+    const [collected] =
+      await sql`UPDATE rides r SET payment_status='paid',cash_collected_at=clock_timestamp(),cash_collected_by=d.id
  FROM drivers d WHERE r.ride_id=${rideId} AND r.driver_id=d.id AND d.clerk_id=${user} AND r.user_id<>${user}
  AND r.ride_status='completed' AND r.payment_method='cash' AND r.payment_status='due'
- AND r.fare_dzd>0 AND r.cash_collected_at IS NULL AND r.cash_collected_by IS NULL`;
+ AND r.fare_dzd>0 AND r.cash_collected_at IS NULL AND r.cash_collected_by IS NULL RETURNING ride_id`;
+    if (collected) await notifyTrip(rideId, user, "paid");
     const [paid] =
       await sql`SELECT ride_id,cash_collected_at,fare_dzd,payment_status FROM rides
  WHERE ride_id=${rideId} AND driver_id=${driver.id} AND cash_collected_by=${driver.id} AND user_id<>${user}
@@ -83,5 +86,8 @@ export async function POST(request: Request) {
  AND (r.ride_status!='requested' OR (r.created_at>clock_timestamp()-interval '2 minutes'
  AND (${decline} OR (d.is_available AND d.position_at>now()-interval '45 seconds'))))
  RETURNING ride_id,ride_status`;
-  return ride ? data(ride) : fail(409);
+  if (!ride) return fail(409);
+  if (next !== "inProgress" && next !== "requested")
+    await notifyTrip(rideId, user, next === "cancelled" ? "declined" : next);
+  return data(ride);
 }

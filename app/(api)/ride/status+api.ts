@@ -1,3 +1,4 @@
+import { notifyTrip } from "@/lib/push.server";
 import { localDriverSimulator } from "@/lib/simulator.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
@@ -29,7 +30,11 @@ export async function POST(request: Request) {
  WHERE ride_id=${body.rideId} AND user_id=${user} AND ride_status=${body.expected}
  AND (ride_status!='requested' OR created_at>clock_timestamp()-interval '2 minutes')
  RETURNING ride_id,ride_status,payment_status,cancellation_reason`;
-    if (updated) return Response.json({ data: updated });
+    if (updated) {
+      if (updated.ride_status === "cancelled")
+        await notifyTrip(body.rideId, user, "cancelled");
+      return Response.json({ data: updated });
+    }
   }
   return Response.json({ error: "STATE_CONFLICT" }, { status: 409 });
 }

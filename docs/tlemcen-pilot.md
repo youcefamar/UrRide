@@ -13,8 +13,18 @@ npm run driver:add -- user_REPLACE "First" "Last" "Vehicle" "Plate" 4
 ```
 
 4. Reopen Profile on the driver's phone. Choose **Driver mode**, tap **Go online** and grant foreground location permission. Keep this screen open. Changing apps, opening external directions or leaving driver mode stops sharing. Tap **Go online** again on return. A disconnected driver drops out of new searches after 45 seconds without a position.
-5. On the rider's phone select a pickup and destination, choose the driver and confirm. Accept within two minutes. Exchange a message each way. Mark the driver on the way, then at pickup. Keep the rider app open for the in-app arrival alert and allow at least one six-second refresh before starting the ride. No background push is configured.
+5. On the rider's phone select a pickup and destination, choose the driver and confirm. Accept within two minutes. Exchange a message each way. Mark the driver on the way, then at pickup. Keep the rider app open for the in-app arrival alert and allow at least one six-second refresh before starting the ride. For background alerts, use the native build described below.
 6. Start and finish the trip. Compare the booked fare, rider receipt and driving history. After receiving the full amount the assigned driver confirms cash twice in the UI. Refresh both phones and check that the amount and paid status agree. Chat and live location should be closed.
+
+## Test push notifications
+
+1. Run `npm run db:up` for the local database or `npm run migrate` against the intended server database. Deploy the updated API with the app. If Expo push security is enabled, set `EXPO_ACCESS_TOKEN` on the API server only.
+2. Use the existing EAS project in app.json. Follow [Expo's credential setup](https://docs.expo.dev/push-notifications/push-notifications-setup/) for each target platform. For Android, register `com.urride.app` with Firebase, set the EAS file variable `GOOGLE_SERVICES_JSON` to the Firebase client configuration file and upload the FCM v1 service account key to EAS credentials. For iOS, set `IOS_BUNDLE_IDENTIFIER` to your registered app ID in the build environment and configure APNs with EAS. Keep private keys out of the repository.
+3. Build with `npx eas-cli build --profile development --platform android` or use `--platform ios`. Install the build and run `npx expo start --dev-client --lan` instead of the Expo Go command. Web, Expo Go and demo accounts skip push registration.
+4. On both phones, sign in and tap **Profile → Ride notifications** to grant permission. Tap again to manage permissions in system settings. Keep the driver online in the foreground for booking. Backgrounding Driver mode still stops availability and location sharing.
+5. Lock the rider phone. Accept the request, send a chat message and mark arrival. Verify language, privacy and tap navigation. Complete the trip and confirm cash twice. Expect a single payment alert. Repeat with cancellation and sign-out.
+
+Delivery is best effort. The API checks Expo's immediate response, with no retry queue or later receipt polling. Registrations expire after 30 days without a refresh. Automatic request expiry has no push event.
 
 ## Compare fares with local drivers
 

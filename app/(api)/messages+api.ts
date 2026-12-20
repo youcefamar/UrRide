@@ -1,3 +1,4 @@
+import { notifyTrip } from "@/lib/push.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
 
@@ -31,7 +32,9 @@ async function thread(request: Request, send: boolean) {
  SELECT r.ride_id,${user},${body.trim()} FROM rides r JOIN drivers d ON r.driver_id=d.id
  WHERE r.ride_id=${id} AND d.clerk_id IS NOT NULL AND (r.user_id=${user} OR d.clerk_id=${user})
  AND r.ride_status IN ('accepted','arriving','arrived','inProgress') RETURNING id`;
-    return message ? Response.json({ data: message }) : invalid(403);
+    if (!message) return invalid(403);
+    await notifyTrip(id, user, "message");
+    return Response.json({ data: message });
   }
   const [thread] =
     await sql`SELECT (SELECT coalesce(json_agg(m ORDER BY m.id),'[]'::json)

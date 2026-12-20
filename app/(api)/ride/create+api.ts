@@ -1,3 +1,4 @@
+import { notifyTrip } from "@/lib/push.server";
 import { localDriverSimulator } from "@/lib/simulator.server";
 import { requireSession } from "@/lib/session.server";
 import { getSql } from "@/lib/database";
@@ -40,7 +41,10 @@ export async function POST(request: Request) {
     AND q.driver_ids @> jsonb_build_array(d.id)
   ON CONFLICT DO NOTHING
   RETURNING ride_id,fare_dzd,payment_method,payment_status,ride_status`;
-  if (ride) return Response.json({ data: ride }, { status: 201 });
+  if (ride) {
+    await notifyTrip(ride.ride_id, user, "requested");
+    return Response.json({ data: ride }, { status: 201 });
+  }
 
   // A client may retry after the first response was lost, even after expiry.
   const [existing] =

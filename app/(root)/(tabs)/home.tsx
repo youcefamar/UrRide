@@ -24,7 +24,8 @@ import GoogleTextInput from "@/components/GoogleTextInput";
 import Map from "@/components/Map";
 import RideCard from "@/components/RideCard";
 import { icons, images } from "@/constants";
-import { useFetch } from "@/lib/fetch";
+import { useApi, useFetch } from "@/lib/fetch";
+import { unregisterPush } from "@/lib/push";
 import { useLocationStore } from "@/store";
 import { Ride } from "@/types/type";
 
@@ -33,6 +34,7 @@ const Home = () => {
   const user = usePassenger();
   const demo = useDemo((s) => s.account);
   const { signOut } = useAuth();
+  const api = useApi();
 
   const {
     setUserLocation,
@@ -56,6 +58,7 @@ const Home = () => {
       useDemo.getState().select(null);
       return;
     }
+    await unregisterPush(api).catch(() => console.warn("Push logout failed"));
     await signOut();
     useLocationStore.setState(useLocationStore.getInitialState());
   };

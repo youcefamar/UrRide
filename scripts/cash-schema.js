@@ -1,5 +1,11 @@
 // Shared by db:up (including fresh installations) and the migration checks.
 module.exports = async function migrateCash(sql) {
+  await sql`CREATE TABLE IF NOT EXISTS push_devices(
+    token text PRIMARY KEY, user_id text NOT NULL,
+    lang text NOT NULL CHECK (lang IN ('en','fr','ar')),
+    refreshed_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS push_devices_user ON push_devices(user_id, refreshed_at DESC)`;
   await sql`ALTER TABLE drivers ADD COLUMN IF NOT EXISTS is_available boolean NOT NULL DEFAULT true`;
   await sql`ALTER TABLE drivers
     ADD COLUMN IF NOT EXISTS clerk_id text UNIQUE,

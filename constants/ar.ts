@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 export const ar: Messages = {
   language: "اللغة",
+  tripAlerts: "إشعارات الرحلات",
   skip: "تخطّي",
   next: "التالي",
   start: "ابدأ الآن",

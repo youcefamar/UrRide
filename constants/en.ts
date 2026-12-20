@@ -1,5 +1,6 @@
 export const en = {
   language: "Language",
+  tripAlerts: "Ride notifications",
   skip: "Skip",
   next: "Next",
   start: "Get started",

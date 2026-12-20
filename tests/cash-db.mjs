@@ -70,8 +70,14 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   process.env.DATABASE_URL = "postgresql://127.0.0.1:5433/uber";
   process.env.NODE_ENV = "development";
   process.env.GOOGLE_DIRECTIONS_KEY = "mock";
-  t.mock.method(globalThis, "fetch", async (url) =>
-    Response.json({
+  const pushes = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://exp.host/--/api/v2/push/send") {
+      const batch = JSON.parse(options.body);
+      pushes.push(...batch);
+      return Response.json({ data: batch.map(() => ({ status: "ok" })) });
+    }
+    return Response.json({
       status: "OK",
       routes: [
         {
@@ -84,8 +90,8 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
           legs: [{ duration: { value: 900 }, distance: { value: 5000 } }],
         },
       ],
-    }),
-  );
+    });
+  });
   const { POST: quote } = await import("../app/(api)/ride/quote+api.ts");
   const { POST: create } = await import("../app/(api)/ride/create+api.ts");
   const { GET: history } = await import("../app/(api)/ride/[id]+api.ts");
@@ -289,6 +295,19 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
 
   // Two Clerk drivers, a passenger and an unrelated session, using real SQL.
   const pilot = await import("../app/(api)/pilot+api.ts");
+  const push = await import("../app/(api)/push+api.ts");
+  assert.equal(
+    (await push.POST(req({ token: "bad", lang: "en" }))).status,
+    400,
+  );
+  const device = (user) => ({
+    token: "ExpoPushToken[" + user + "]",
+    lang: user === "rider" ? "ar" : "fr",
+  });
+  for (const user of ["rider", "driver", "otherDriver"]) {
+    assert.equal((await push.POST(req(device(user), user))).status, 200);
+  }
+  await push.DELETE(req(device("rider"), "otherDriver"));
   const messages = await import("../app/(api)/messages+api.ts");
   const send = (user, action, fields = {}) =>
     pilot.POST(req({ action, rideId, ...fields }, user));
@@ -401,6 +420,22 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
   );
   assert.equal((await current()).fare_dzd, first.fare_dzd);
   assert.equal((await current()).cash_collected_by, chosen.id);
+  assert.deepEqual(
+    pushes.map((p) => [p.data.event, p.to]),
+    [
+      ["requested", "driver"],
+      ["accepted", "rider"],
+      ["message", "driver"],
+      ["message", "rider"],
+      ["arriving", "rider"],
+      ["arrived", "rider"],
+      ["completed", "rider"],
+      ["paid", "rider"],
+    ].map(([event, user]) => [event, device(user).token]),
+  );
+  assert.equal(pushes[0].body, "Nouvelle demande de course");
+  assert.equal(pushes[1].body, "قبل السائق طلبك");
+  assert.ok(!JSON.stringify(pushes).includes("Bien reçu"));
   const [declineOffer] = (await (await quote(req(tlemcen))).json()).data;
   rideId = (
     await (
@@ -423,6 +458,32 @@ test("cash booking, migration, repeat seeds and concurrent retries", async (t) =
     200,
   );
   assert.equal((await current()).payment_status, "void");
+  assert.equal(pushes.at(-1).data.event, "declined");
+  const [retryOffer] = (await (await quote(req(tlemcen))).json()).data;
+  const booking = {
+    driverId: retryOffer.id,
+    requestId: retryOffer.requestId,
+    quoteId: retryOffer.quoteId,
+  };
+  const count = pushes.length;
+  rideId = (await (await create(req(booking))).json()).data.ride_id;
+  assert.equal((await create(req(booking))).status, 200);
+  assert.equal(pushes.length, count + 1);
+  fetch.mock.mockImplementationOnce(async (_, options) => {
+    pushes.push(...JSON.parse(options.body));
+    return new Response(null, { status: 503 });
+  });
+  assert.equal(
+    (await update("requested", "cancelled", "plansChanged")).status,
+    200,
+  );
+  assert.equal(pushes.at(-1).data.event, "cancelled");
+  assert.equal(pushes.at(-1).to, device("driver").token);
+  await push.DELETE(req(device("rider")));
+  assert.equal(
+    (await sql`SELECT token FROM push_devices WHERE user_id='rider'`).length,
+    0,
+  );
   assert.equal((await step("requested")).status, 409);
   assert.equal((await send("driver", "offline")).status, 200);
   assert.equal((await send("driver", "position", coords)).status, 409);

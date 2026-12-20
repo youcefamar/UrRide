@@ -1,4 +1,4 @@
-# Description
+x# Description
 **UrRide** is a modern React Native-based mobile application that delivers seamless, full-featured ride-hailing capabilities. Users can search destinations, select from nearby drivers with real-time ETA and fare estimates, confirm bookings, pay the driver in cash at drop-off, and review trip history.
 
 > 📖 **Full Feature Documentation:** See [URRIDE_FEATURES.md](docs/URRIDE_FEATURES.md) for a detailed list of all platform features and upcoming AI integrations.

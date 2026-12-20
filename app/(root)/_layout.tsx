@@ -1,3 +1,4 @@
+import { useTripNotifications } from "@/lib/push";
 import ArrivalNotice from "@/components/ArrivalNotice";
 import { useDemo } from "@/lib/demo";
 import { useT } from "@/lib/language";
@@ -12,6 +13,7 @@ const Layout = () => {
   const { user } = useUser();
   const demo = useDemo((s) => s.account);
   const clerkId = demo ? undefined : user?.id;
+  useTripNotifications(clerkId);
   const email = user?.primaryEmailAddress?.emailAddress;
   const name = user?.fullName || user?.username || "User";
 
